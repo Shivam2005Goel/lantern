@@ -16,6 +16,7 @@
     "test": "npm run test --workspaces --if-present",
     "api:build": "cd services/api && sam build",
     "api:deploy": "cd services/api && sam build && sam deploy",
-    "api:local": "cd services/api && sam build && sam local start-api --port 3001"
+    "api:local": "cd services/api && sam build && sam local start-api --port 3001",
+    "db:seed": "node --experimental-strip-types scripts/seed.mts"
   }
 }

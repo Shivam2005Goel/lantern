@@ -7,3 +7,6 @@ out/
 .env.*.local
 *.log
 .DS_Store
+
+# Local-only demo phone numbers for filming
+*.local.json
