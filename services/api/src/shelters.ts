@@ -73,6 +73,7 @@ export function toView(s: ShelterItem, held: number, now: Date) {
     serves: s.serves,
     capacity: s.capacity,
     status,
+    openState: s.openState,
     availableBeds,
     lastFreeBeds: s.freeBeds,
     heldBeds: held,
