@@ -1,0 +1,271 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { StatusChip } from "@/components/status-chip";
+import { Button } from "@/components/ui/button";
+import { apiFetch, SignedOutError } from "@/lib/api";
+import { formatAgo, useT } from "@/lib/i18n";
+import { arrange, type Filters, type Group, type Placed, type Position, type ShelterView } from "@/lib/nearby";
+
+// Spec 04: the map (and MapLibre) loads only when its tab is opened, so the list is never kept waiting.
+const ShelterMap = dynamic(() => import("@/components/shelter-map"), { ssr: false });
+
+const DATA_KEY = "lantern.vol.shelters";
+const FILTERS_KEY = "lantern.vol.filters";
+const PLACE_KEY = "lantern.vol.place";
+const REFRESH_MS = 15_000;
+const GROUPS: Group[] = ["men", "women", "family"];
+const RADII: (number | null)[] = [2, 5, null];
+const DEMO_PLACE = { area: "Kashmere Gate", lat: 28.6675, lng: 77.2283, demo: true };
+
+// Started by the page alongside the role check, so the first list doesn't wait for /me then /shelters in turn (3 s on 4G).
+let preloaded: Promise<Response | null> | null = null;
+export function preloadShelters() {
+  preloaded ??= apiFetch("/shelters").catch(() => null);
+}
+
+interface Snapshot {
+  shelters: ShelterView[];
+  loadedAt: number;
+}
+type Place = { kind: "gps" } | { kind: "area"; area: string; lat: number; lng: number; demo?: boolean };
+
+function stored<T>(key: string, fallback: T): T {
+  try {
+    return (JSON.parse(localStorage.getItem(key) ?? "null") as T) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function VolunteerBoard() {
+  const t = useT();
+  const router = useRouter();
+  const [snap, setSnap] = useState<Snapshot | null>(() => stored<Snapshot | null>(DATA_KEY, null));
+  const [fromCache, setFromCache] = useState(true);
+  const [now, setNow] = useState(() => Date.now());
+  const [tab, setTab] = useState<"list" | "map">("list");
+  const [filters, setFiltersState] = useState<Filters>(() => stored(FILTERS_KEY, { groups: [], freeOnly: true, radiusKm: 2 }));
+  const [place, setPlaceState] = useState<Place>(() => stored<Place>(PLACE_KEY, { kind: "gps" }));
+  const [gps, setGps] = useState<{ pos: Position | null; failed: boolean }>({ pos: null, failed: false });
+  const [picking, setPicking] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const setFilters = (f: Filters) => {
+    localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
+    setFiltersState(f);
+  };
+  const setPlace = (p: Place) => {
+    localStorage.setItem(PLACE_KEY, JSON.stringify(p));
+    setPlaceState(p);
+    setPicking(false);
+  };
+
+  const load = useCallback(async () => {
+    try {
+      const early = preloaded;
+      preloaded = null;
+      const res = (early && (await early)) || (await apiFetch("/shelters"));
+      if (!res.ok) return;
+      const body = await res.json();
+      const s: Snapshot = { shelters: body.shelters, loadedAt: Date.now() };
+      localStorage.setItem(DATA_KEY, JSON.stringify(s));
+      setSnap(s);
+      setFromCache(false);
+    } catch (e) {
+      if (e instanceof SignedOutError) router.replace("/sign-in");
+      else setFromCache(true);
+    }
+  }, [router]);
+
+  // Refresh every 15 s while visible; at once when the page comes back or the network returns.
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      setNow(Date.now());
+      void load();
+    };
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("online", tick);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("online", tick);
+    };
+  }, [load]);
+
+  // GPS, only when chosen. The position stays on the phone (spec 04).
+  useEffect(() => {
+    if (place.kind !== "gps") return;
+    if (!("geolocation" in navigator)) {
+      const fail = setTimeout(() => setGps({ pos: null, failed: true }), 0);
+      return () => clearTimeout(fail);
+    }
+    const id = navigator.geolocation.watchPosition(
+      (p) => setGps({ pos: { lat: p.coords.latitude, lng: p.coords.longitude }, failed: false }),
+      () => setGps((g) => ({ ...g, failed: true })),
+      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [place.kind]);
+
+  const position = useMemo<Position | null>(() => (place.kind === "area" ? { lat: place.lat, lng: place.lng } : gps.pos), [place, gps.pos]);
+  const elapsedMin = snap ? Math.max(0, Math.floor((now - snap.loadedAt) / 60000)) : 0;
+  const sections = useMemo(() => (snap && position ? arrange(snap.shelters, position, filters, elapsedMin) : null), [snap, position, filters, elapsedMin]);
+  const mapShelters = useMemo(
+    () => (snap && position ? arrange(snap.shelters, position, { ...filters, freeOnly: false, radiusKm: null }, elapsedMin) : null),
+    [snap, position, filters, elapsedMin],
+  );
+  const areas = useMemo(() => [...new Map((snap?.shelters ?? []).map((s) => [s.area, s])).values()].sort((a, b) => a.area.localeCompare(b.area)), [snap]);
+  const all = mapShelters ? [...mapShelters.available, ...mapShelters.stale, ...mapShelters.other] : [];
+  const chosen = all.find((s) => s.shelterId === selected);
+
+  const toggleGroup = (g: Group) => setFilters({ ...filters, groups: filters.groups.includes(g) ? filters.groups.filter((x) => x !== g) : [...filters.groups, g] });
+  const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-base ${on ? "border-foreground bg-foreground text-background" : "border-border"}`;
+  const needPlace = place.kind === "gps" && !gps.pos;
+
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-col gap-3">
+      {/* Location */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-base">
+        <span>
+          📍 {t.yourLocation}: {place.kind === "area" ? place.area : gps.pos ? "GPS" : gps.failed ? "—" : t.locating}
+          {place.kind === "area" && place.demo && <span className="ml-2 rounded bg-amber-400 px-2 text-sm font-semibold text-black">{t.demo}</span>}
+        </span>
+        <Button variant="outline" className="min-h-11 text-base" onClick={() => setPicking(!picking)}>
+          {t.pickArea}
+        </Button>
+      </div>
+      {(picking || (needPlace && gps.failed)) && (
+        <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+          {gps.failed && place.kind === "gps" && <p className="text-amber-300">{t.locationFailed}</p>}
+          <Button className="min-h-12 text-base" onClick={() => setPlace({ kind: "area", ...DEMO_PLACE })}>
+            {t.demoLocation}
+          </Button>
+          <Button variant="outline" className="min-h-12 text-base" onClick={() => setPlace({ kind: "gps" })}>
+            {t.gps}
+          </Button>
+          <select
+            aria-label={t.pickArea}
+            className="min-h-12 rounded-lg border border-input bg-background px-3 text-base"
+            value=""
+            onChange={(e) => {
+              const a = areas.find((s) => s.area === e.currentTarget.value);
+              if (a) setPlace({ kind: "area", area: a.area, lat: a.lat, lng: a.lng });
+            }}
+          >
+            <option value="">{t.pickArea}…</option>
+            {areas.map((a) => (
+              <option key={a.area} value={a.area}>
+                {a.area}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Tabs and filters */}
+      <div className="grid grid-cols-2 gap-2" role="tablist">
+        {(["list", "map"] as const).map((x) => (
+          <Button key={x} role="tab" aria-selected={tab === x} variant={tab === x ? "default" : "outline"} className="h-12 text-lg" onClick={() => setTab(x)}>
+            {t[x]}
+          </Button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {GROUPS.map((g) => (
+          <button key={g} type="button" aria-pressed={filters.groups.includes(g)} className={chip(filters.groups.includes(g))} onClick={() => toggleGroup(g)}>
+            {t[g]}
+          </button>
+        ))}
+        <button type="button" aria-pressed={filters.freeOnly} className={chip(filters.freeOnly)} onClick={() => setFilters({ ...filters, freeOnly: !filters.freeOnly })}>
+          {t.freeOnly}
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-base">
+        <span>{t.radius}:</span>
+        {RADII.map((r) => (
+          <button key={String(r)} type="button" aria-pressed={filters.radiusKm === r} className={chip(filters.radiusKm === r)} onClick={() => setFilters({ ...filters, radiusKm: r })}>
+            {r === null ? t.allDelhi : `${r} km`}
+          </button>
+        ))}
+      </div>
+
+      {snap && fromCache && (
+        <p className="text-base text-amber-300">
+          {t.offlineView(new Date(snap.loadedAt).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }))}
+        </p>
+      )}
+      {!snap && <p role="status">{fromCache ? t.loading : t.offline}</p>}
+
+      {tab === "map" && mapShelters && (
+        <ShelterMap shelters={all} position={position} radiusKm={filters.radiusKm} onSelect={setSelected} />
+      )}
+
+      {tab === "list" && sections && (
+        <div className="flex flex-col gap-3" data-testid="shelter-list">
+          {sections.available.length === 0 && (
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-4">
+              <p className="text-lg">{t.noneNear(filters.radiusKm ?? 0)}</p>
+              {filters.radiusKm === 2 && (
+                <Button className="min-h-12 text-base" onClick={() => setFilters({ ...filters, radiusKm: 5 })}>
+                  {t.showWider}
+                </Button>
+              )}
+            </div>
+          )}
+          {sections.available.map((s) => (
+            <ShelterCard key={s.shelterId} s={s} />
+          ))}
+          {sections.stale.length > 0 && <h2 className="mt-2 text-base font-semibold text-muted-foreground">{t.noRecent}</h2>}
+          {sections.stale.map((s) => (
+            <ShelterCard key={s.shelterId} s={s} />
+          ))}
+          {sections.other.length > 0 && <h2 className="mt-2 text-base font-semibold text-muted-foreground">{t.fullOrClosed}</h2>}
+          {sections.other.map((s) => (
+            <ShelterCard key={s.shelterId} s={s} />
+          ))}
+        </div>
+      )}
+
+      {chosen && (
+        <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 rounded-t-2xl border border-border bg-background p-4 shadow-2xl" role="dialog" aria-label={chosen.name}>
+          <ShelterCard s={chosen} />
+          <Button variant="outline" className="min-h-12 text-base" onClick={() => setSelected(null)}>
+            {t.close}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ShelterCard({ s }: { s: Placed }) {
+  const t = useT();
+  const hasBeds = s.shown === "beds_free" || s.shown === "few_left";
+  const dim = !hasBeds;
+  return (
+    <article data-shelter-card={s.shelterId} data-status={s.shown} className={`flex flex-col gap-2 rounded-lg border border-border p-4 ${dim ? "opacity-60" : ""}`}>
+      <h3 className="text-lg font-semibold">
+        {s.name}
+        {s.demo && <span className="ml-2 rounded bg-amber-400 px-2 align-middle text-xs font-semibold text-black">{t.demo}</span>}
+      </h3>
+      <p className="flex flex-wrap items-center gap-2 text-base">
+        <StatusChip status={s.shown} />
+        {hasBeds && <span className="text-lg font-semibold">{t.beds(s.availableBeds ?? 0)}</span>}
+      </p>
+      {s.shown === "stale" && <p className="text-base">{t.lastSaid(s.lastFreeBeds, formatAgo(t, s.age))}</p>}
+      <p className="text-base text-muted-foreground">
+        {s.km.toFixed(1)} km{s.shown !== "stale" && s.age !== null ? ` · ${formatAgo(t, s.age)}` : ""} · {s.serves.map((g) => t[g as Group] ?? g).join(", ")}
+      </p>
+      <a href={`tel:${s.caretakerPhone}`} className="flex min-h-12 items-center justify-center rounded-lg border border-border text-base font-medium">
+        📞 {t.call}
+      </a>
+    </article>
+  );
+}

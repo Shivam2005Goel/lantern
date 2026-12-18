@@ -1,18 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { RoleGuard } from "@/components/role-guard";
-import { useT } from "@/lib/i18n";
+import { preloadShelters, VolunteerBoard } from "@/components/volunteer-board";
 
 export default function VolunteerPage() {
-  const t = useT();
-  return (
-    <RoleGuard role="volunteer">
-      {(me) => (
-        <>
-          <h1 className="text-2xl font-semibold">{me.name}</h1>
-          <p className="text-muted-foreground">{t.comingSoon}</p>
-        </>
-      )}
-    </RoleGuard>
-  );
+  useEffect(preloadShelters, []);
+  return <RoleGuard role="volunteer">{() => <VolunteerBoard />}</RoleGuard>;
 }
