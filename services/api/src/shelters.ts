@@ -1,0 +1,79 @@
+import type { APIGatewayProxyResultV2 } from "aws-lambda";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { heldBeds, shelterStatus, type Hold, type OpenState } from "./lib/status";
+
+interface ShelterItem {
+  shelterId: string;
+  name: string;
+  area: string;
+  address: string;
+  lat: number;
+  lng: number;
+  serves: string[];
+  capacity: number;
+  freeBeds: number;
+  openState: OpenState;
+  updatedAt: string;
+  caretakerPhone: string;
+  demo?: boolean;
+}
+
+type Send = (cmd: ScanCommand | QueryCommand) => Promise<{ Items?: Record<string, unknown>[]; LastEvaluatedKey?: Record<string, unknown> }>;
+
+const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+
+export async function handler(): Promise<APIGatewayProxyResultV2> {
+  const body = await listShelters((cmd) => db.send(cmd as ScanCommand), new Date(), {
+    shelters: process.env.SHELTERS_TABLE!,
+    holds: process.env.HOLDS_TABLE!,
+  });
+  return { statusCode: 200, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export async function listShelters(send: Send, now: Date, tables: { shelters: string; holds: string }) {
+  const items: ShelterItem[] = [];
+  let startKey: Record<string, unknown> | undefined;
+  do {
+    const page = await send(new ScanCommand({ TableName: tables.shelters, ExclusiveStartKey: startKey }));
+    items.push(...((page.Items ?? []) as unknown as ShelterItem[]));
+    startKey = page.LastEvaluatedKey;
+  } while (startKey);
+
+  const nowIso = now.toISOString();
+  // shortcut: one holds query per shelter, fine for ~25 shelters; batch or cache if the network grows to hundreds.
+  const shelters = await Promise.all(
+    items.map(async (s) => {
+      const res = await send(
+        new QueryCommand({
+          TableName: tables.holds,
+          IndexName: "byShelter",
+          KeyConditionExpression: "shelterId = :s AND expiresAt > :now",
+          ExpressionAttributeValues: { ":s": s.shelterId, ":now": nowIso },
+        }),
+      );
+      const held = heldBeds((res.Items ?? []) as unknown as Hold[], now);
+      const { status, availableBeds, ageMinutes } = shelterStatus(s, held, now);
+      return {
+        shelterId: s.shelterId,
+        name: s.name,
+        area: s.area,
+        address: s.address,
+        lat: s.lat,
+        lng: s.lng,
+        serves: s.serves,
+        capacity: s.capacity,
+        status,
+        availableBeds,
+        lastFreeBeds: s.freeBeds,
+        heldBeds: held,
+        updatedAt: s.updatedAt,
+        ageMinutes,
+        caretakerPhone: s.caretakerPhone,
+        demo: s.demo === true,
+      };
+    }),
+  );
+  shelters.sort((a, b) => a.area.localeCompare(b.area));
+  return { now: nowIso, shelters };
+}

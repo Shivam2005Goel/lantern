@@ -45,6 +45,119 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${HealthFunction}
       RetentionInDays: 14
 
+  SheltersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: shelters.handler
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SheltersTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref HoldsTable
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /shelters
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"] # provided by the Lambda Node.js runtime
+        EntryPoints:
+          - src/shelters.ts
+
+  SheltersLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${SheltersFunction}
+      RetentionInDays: 14
+
+  # Tables: spec 01-data-model.md. On-demand billing; names fixed so scripts can find them.
+  SheltersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-shelters
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: shelterId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: shelterId, KeyType: HASH }
+
+  BedUpdatesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-bedUpdates
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: shelterId, AttributeType: S }
+        - { AttributeName: at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: shelterId, KeyType: HASH }
+        - { AttributeName: at, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  HoldsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-holds
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: holdId, AttributeType: S }
+        - { AttributeName: shelterId, AttributeType: S }
+        - { AttributeName: expiresAt, AttributeType: S }
+      KeySchema:
+        - { AttributeName: holdId, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: byShelter
+          KeySchema:
+            - { AttributeName: shelterId, KeyType: HASH }
+            - { AttributeName: expiresAt, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-users
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: userId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: userId, KeyType: HASH }
+
+  SightingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-sightings
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: sightingId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: sightingId, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-alerts
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: night, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: night, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API (set as NEXT_PUBLIC_API_URL in the web app)
