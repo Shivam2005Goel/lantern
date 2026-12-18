@@ -1,6 +1,6 @@
 # 01 · Data model (Phase 2)
 
-Status: approved 18 Dec · Target: Fri 18 Dec 2026
+Status: done 18 Dec (built and deployed; seed must be re-run within 3 h of a demo or every shelter turns Stale)
 
 ## Goal
 
