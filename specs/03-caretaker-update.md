@@ -1,6 +1,6 @@
 # 03 · Caretaker update (Phase 4)
 
-Status: approved 18 Dec · Target: Fri 18 Dec 2026
+Status: done 18 Dec (browser test 21/21 at 360 px on a production build; real-phone check on mobile data deferred to Phase 12)
 
 ## Goal
 
