@@ -179,6 +179,49 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${BedsFunction}
       RetentionInDays: 14
 
+  UpdatesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: updates.handler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # Read only (spec 03): the user, the shelter, its history and its holds.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: [!GetAtt UsersTable.Arn, !GetAtt SheltersTable.Arn]
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: [!GetAtt BedUpdatesTable.Arn, !Sub "${HoldsTable.Arn}/index/byShelter"]
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /shelters/{shelterId}/updates
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/updates.ts
+
+  UpdatesLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${UpdatesFunction}
+      RetentionInDays: 14
+
   # Sign-in: spec 02-roles-auth.md
   UserPool:
     Type: AWS::Cognito::UserPool
