@@ -74,7 +74,8 @@ AWS only publishes billing metrics in **us-east-1**, so a CloudWatch billing ala
 
 All of these are either named in the stack or needed to build it:
 
-- Web: `next`, `react`, `react-dom`, `typescript`, `tailwindcss`, shadcn/ui (copied components, plus its small helpers `clsx`, `tailwind-merge`, `class-variance-authority`), `eslint` + `eslint-config-next`
+- Web: `next` 16.5, `react` 19, `react-dom`, `typescript`, `tailwindcss` 4 + `@tailwindcss/turbopack`, `eslint` + `eslint-config-next`
+- shadcn/ui (style `base-nova`), as installed by `shadcn init` on 18 Dec: `shadcn` (for its CSS), `@base-ui/react` (component primitives), `class-variance-authority`, `cn` (shadcn's replacement for `clsx` + `tailwind-merge`), `lucide-react` (icons), `tw-animate-css`
 - API: `typescript`, `esbuild` (SAM's TS build), `@types/aws-lambda`
 - Both: `vitest`
 
