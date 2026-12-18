@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { arrange, distanceKm, effectiveStatus, type ShelterView } from "./nearby";
+import { arrange, distanceKm, effectiveStatus, matches, walkMinutes, type ShelterView } from "./nearby";
 
 const KG = { lat: 28.6675, lng: 77.2283 };
 const s = (id: string, lat: number, lng: number, o: Partial<ShelterView> = {}): ShelterView => ({
@@ -58,4 +58,19 @@ test("a cached count turns Stale on the phone once total age reaches 3 h; Closed
 
 test("nothing in range gives empty sections", () => {
   expect(arrange([far], KG, all)).toEqual({ available: [], stale: [], other: [] });
+});
+
+test("find a bed: enough beds, right group, fresh and open, nearest 3, anywhere in Delhi", () => {
+  const fam = (id: string, lat: number, beds: number, o: Partial<ShelterView> = {}) => s(id, lat, 77.2283, { serves: ["family"], availableBeds: beds, ...o });
+  const list = [fam("a", 28.67, 3), fam("b", 28.68, 2), fam("c", 28.69, 9), fam("d", 28.70, 4), fam("e", 28.75, 5), yamuna, fam("st", 28.6676, 0, { status: "stale", availableBeds: null, ageMinutes: 300 }), fam("cl", 28.6675, 0, { status: "closed", availableBeds: null })];
+  const r = matches(list, KG, 3, "family");
+  expect(r.top.map((x) => x.shelterId)).toEqual(["a", "c", "d"]); // b has 2; yamuna is men only; e is 4th
+  expect(r.stale.map((x) => x.shelterId)).toEqual(["st"]);
+  expect(matches(list, KG, 10, "family").top).toEqual([]);
+  expect(matches([fam("far", 28.5, 5)], KG, 1, "family").top).toHaveLength(1); // ~18 km, no radius
+});
+
+test("walk minutes at 4.5 km/h, at least 1", () => {
+  expect(walkMinutes(1.5)).toBe(20);
+  expect(walkMinutes(0)).toBe(1);
 });

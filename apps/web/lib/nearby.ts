@@ -70,3 +70,16 @@ export function arrange(shelters: ShelterView[], at: Position, f: Filters, elaps
     other: f.freeOnly ? [] : placed.filter((s) => s.shown === "full" || s.shown === "closed"),
   };
 }
+
+/** Spec 05 "Find a bed": the 3 nearest open, fresh shelters serving the group with enough beds; anywhere in Delhi. */
+export function matches(shelters: ShelterView[], at: Position, people: number, group: Group, elapsedMin = 0) {
+  const all = arrange(shelters, at, { groups: [group], freeOnly: true, radiusKm: null }, elapsedMin);
+  return {
+    top: all.available.filter((s) => (s.availableBeds ?? 0) >= people).slice(0, 3),
+    // Nothing fresh fits? These may have room, but nobody has said so in 3 h: call first.
+    stale: all.stale.slice(0, 3),
+  };
+}
+
+/** "~25 min" walk at 4.5 km/h, for the list; real minutes come from the route. */
+export const walkMinutes = (km: number) => Math.max(1, Math.round((km / 4.5) * 60));
