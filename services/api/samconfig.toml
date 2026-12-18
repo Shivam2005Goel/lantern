@@ -3,6 +3,7 @@ version = 0.1
 [default.global.parameters]
 stack_name = "lantern-dev"
 region = "ap-south-1"
+profile = "lantern"
 
 [default.build.parameters]
 cached = true
