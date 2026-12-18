@@ -17,7 +17,8 @@ export default function Home() {
       return;
     }
     getMe()
-      .then((me) => router.replace(`/${me.role}`))
+      // A full navigation, not router.replace: it goes through the service worker, so it works offline (spec 03).
+      .then((me) => window.location.replace(`/${me.role}`))
       .catch((e) => (e instanceof SignedOutError ? router.replace("/sign-in") : setOffline(true)));
   }, [router]);
   return (
