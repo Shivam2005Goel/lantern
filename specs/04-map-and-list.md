@@ -1,6 +1,6 @@
 # 04 · Live map and list (Phase 5)
 
-Status: draft · Target: Sat 19 Dec 2026
+Status: approved 18 Dec · Target: Sat 19 Dec 2026
 
 ## Goal
 
@@ -108,9 +108,9 @@ Only map **tiles** are billed. Style, sprite and glyph requests are free.
 
 Holding a bed, routes and "find a bed for N people" (Phase 6), cold-night banner and patrol route (Phase 8), the coordinator's map (Phase 9, reusing these components), sightings on the map (Phase 10).
 
-## Decisions needing approval
+## Decisions (approved 18 Dec)
 
-New AWS resource, a new dependency, and privacy and display rules, so per `CLAUDE.md` they need your OK:
+New AWS resource, a new dependency, and privacy and display rules, so per `CLAUDE.md` they needed approval. All eight were approved on 18 Dec. On #1 the decision was to proceed without the calculator check and watch the bill after each deploy.
 
 1. **Amazon Location Maps API with a restricted API key in the SAM stack** (Standard style, dark, India political view). **Before I build it, please check the map tile price for ap-south-1 in the AWS Pricing Calculator** (or say if you'd like me to proceed and watch the bill).
 2. **Add `maplibre-gl`** (BSD-3 licence, about 250 KB gzipped), loaded only when the Map tab opens.
