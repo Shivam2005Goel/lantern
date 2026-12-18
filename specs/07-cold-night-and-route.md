@@ -1,6 +1,6 @@
 # 07 · Cold night and patrol route (Phase 8)
 
-Status: draft · Target: Sat 19 Dec 2026
+Status: done 19 Dec (approved 19 Dec, all 8 decisions) · Target: Sat 19 Dec 2026
 
 ## Goal
 
@@ -20,7 +20,7 @@ On a dangerously cold night, more people sleeping outside are at risk, and more 
 
 ## Cold-night check
 
-- **Source:** Open-Meteo forecast API (free, no API key). `latitude=28.6139&longitude=77.2090` (central Delhi), `hourly=temperature_2m`, `timezone=Asia/Kolkata`, `forecast_days=2`.
+- **Source:** Open-Meteo forecast API (free, no API key). `latitude=28.6139&longitude=77.2090` (central Delhi), `hourly=temperature_2m`, `timezone=Asia/Kolkata`, `past_days=1&forecast_days=2` (so a run after midnight still sees the hours since 6 PM).
 - **Tonight's low** = the minimum hourly temperature from 18:00 today to 08:00 tomorrow (15 hours). We store the value and the hour it's expected, e.g. "6.4 °C around 6 AM".
 - **Only fixed Delhi coordinates are sent.** No user, shelter or volunteer data goes to Open-Meteo.
 - **Schedule:** EventBridge Scheduler at **18:00 and 18:30 IST** (`cron(0,30 18 * * ? *)`, Asia/Kolkata). The 18:30 run does nothing if 18:00 succeeded.
@@ -109,18 +109,24 @@ Measured with the AWS CLI, the optimisation call itself takes well under a secon
   - afterwards the test forecast item is replaced with the real one, so tonight isn't left flagged
 - **Browser (360 px, production build):** the cold banner shows on the volunteer and caretaker screens. "Patrol route" from Kashmere Gate gives 8 numbered stops drawn on the map in under 5 s. Call 112 is in the banner.
 
+## Results (19 Dec)
+
+- `check:coldnight` 10/10 live. Tonight's real low was 9.5 °C, so not cold. With test threshold 30 °C: one labelled alert and both topics published; a repeat run sent nothing; all three roles saw it; the real forecast was then restored.
+- Browser test at 360 px: banner with Call 112 and the Open-Meteo credit on the volunteer and caretaker screens; 8 stops (5 outreach points, 3 shelters), 7.4 km, optimised. Tap to drawn route took 1.5 s and 1.8 s warm, and 5.4 s on the very first run after deploy (cold Lambdas and first optimise call).
+- Found in testing: without `past_days`, a run after midnight saw only 9 of the 15 night hours and refused to guess, as designed.
+
 ## Out of scope
 
 Temperatures for other cities or per-neighbourhood, wind chill or "feels like", SMS, cold-night push notifications, real hotspot data from sightings (Phase 10 may add it), sharing routes between volunteers, and live tracking of volunteers.
 
-## Decisions needing approval
+## Decisions (approved 19 Dec)
 
 A new external service, AWS use, a new table and privacy-relevant data, so per `CLAUDE.md` they need your OK:
 
 1. **Open-Meteo** (new external service: free, no key). Called from the Lambda with fixed Delhi coordinates only. It's free for non-commercial use, and its CC BY 4.0 data credit goes in `CREDITS.md` and the app's footer.
 2. **The cold-night rule:** tonight's lowest hourly forecast 6 PM–8 AM at or below **7 °C**, checked at 6 PM, with a retry at 6:30 PM. If the forecast is unavailable, the coordinator is told and nothing is guessed. (Tonight's forecast low is 11.5 °C, so a real cold night won't happen during testing.)
 3. **A test threshold** for the demo and tests, only via an AWS invoke, and always labelled "test" in the alert, email and banner.
-4. **Volunteer emails** on a second SNS topic. **Should I subscribe your address to it for testing too?**
+4. **Volunteer emails** on a second SNS topic. The tester's address was subscribed to both topics with the command; it is not recorded in the repo.
 5. **Hotspots:** a new `hotspots` table of public outreach landmarks (name and position only). Seeded with ~12 demo points; visible only to signed-in volunteers and coordinators.
 6. **Patrol route** from the browser: Amazon Location **`OptimizeWaypoints`** (billed in the "Advanced" tier, price unknown as before) plus `CalculateRoutes`, only when tapped; the key gets `geo-routes:OptimizeWaypoints`.
 7. **The 8 stops:** up to 5 hotspots and 3 shelters with beds, within 3 km.

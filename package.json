@@ -22,6 +22,8 @@
     "check:holds": "node --experimental-strip-types scripts/check-holds.mts",
     "job:stale": "node --experimental-strip-types scripts/run-job.mts CheckNetworkFunction",
     "alerts:subscribe": "node --experimental-strip-types scripts/alerts-subscribe.mts",
-    "check:alerts": "node --experimental-strip-types scripts/check-alerts.mts"
+    "check:alerts": "node --experimental-strip-types scripts/check-alerts.mts",
+    "job:coldnight": "node --experimental-strip-types scripts/run-job.mts ColdNightFunction",
+    "check:coldnight": "node --experimental-strip-types scripts/check-coldnight.mts"
   }
 }

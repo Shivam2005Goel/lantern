@@ -117,11 +117,17 @@ Key: `night` (S, `nightOf`) + `sk` (S, `createdAt#alertId`), so the feed for one
 
 | Field | Notes |
 | --- | --- |
-| `type` | `stale`, `full_cluster`, `cold_night` or `brief` |
+| `type` | `stale`, `full_cluster`, `cold_night`, `forecast_unavailable` or `brief` |
 | `shelterIds` | Affected shelters |
 | `message` | Short text for the feed and email |
 | `figures` | Map of the numbers behind the alert (the brief is checked against these) |
 | `ttl` | 30 days |
+
+Also per night: `sk = "forecast"` holds tonight's low (`minTempC`, `minAt`, `thresholdC`, `cold`, `test`, `source`, `fetchedAt`) from the 6 PM cold-night check (spec 07), and `sk = "dedupe#…"` markers stop repeat alerts (spec 06). The feed reads only `sk < "a"`.
+
+### `hotspots` (spec 07)
+
+Public outreach landmarks for patrol routes (stations, flyovers, markets). Key: `hotspotId` (S). Fields: `name`, `lat`, `lng`, `active`, `demo`. **Nothing about people**: no counts and no sightings. Visible only to signed-in volunteers and coordinators.
 
 ## Status rules
 
