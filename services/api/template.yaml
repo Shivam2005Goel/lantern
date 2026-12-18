@@ -497,6 +497,107 @@ Resources:
     Type: AWS::Cognito::UserPoolGroup
     Properties: { UserPoolId: !Ref UserPool, GroupName: coordinator }
 
+  # Spec 06: coordinator email alerts. Subscribers are added by command (npm run alerts:subscribe), never in this file.
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ${AWS::StackName}-coordinator-alerts
+      DisplayName: Lantern alerts
+
+  CheckNetworkFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: check-network.handler
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          ALERTS_TABLE: !Ref AlertsTable
+          ALERTS_TOPIC_ARN: !Ref AlertsTopic
+          CLUSTER_RADIUS_KM: "2"
+          CLUSTER_MIN: "3"
+      Policies:
+        # Read the network, store alerts (with their no-repeat markers), email the one topic.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: [!Sub "${HoldsTable.Arn}/index/byShelter", !GetAtt AlertsTable.Arn]
+            - Effect: Allow
+              Action: dynamodb:PutItem # used through TransactWriteItems
+              Resource: !GetAtt AlertsTable.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref AlertsTopic
+      Events:
+        Night:
+          Type: ScheduleV2
+          Properties:
+            # 7:00 PM to 7:30 AM IST, every 30 minutes (26 runs a night)
+            ScheduleExpression: cron(0/30 0-7,19-23 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+            Description: Stale shelters and full clusters (spec 06)
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - jobs/check-network.ts
+
+  CheckNetworkLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CheckNetworkFunction}
+      RetentionInDays: 14
+
+  AlertsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: alerts.handler
+      MemorySize: 512
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          ALERTS_TABLE: !Ref AlertsTable
+      Policies:
+        # Read only: the caller's role, and one night of alerts.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !GetAtt AlertsTable.Arn
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /alerts
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/alerts.ts
+
+  AlertsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AlertsFunction}
+      RetentionInDays: 14
+
   # Map tiles for the browser: spec 04-map-and-list.md. The key is public by nature, so it is restricted
   # to map reads from our own origins. Only tiles are billed (style, sprite and glyph requests are free).
   MapsApiKey:
@@ -606,6 +707,9 @@ Outputs:
   WebClientId:
     Description: Cognito app client for the web app (set as NEXT_PUBLIC_COGNITO_CLIENT_ID)
     Value: !Ref WebClient
+  AlertsTopicArn:
+    Description: SNS topic for coordinator alert emails (npm run alerts:subscribe -- <email>)
+    Value: !Ref AlertsTopic
   MapsApiKeyName:
     Description: Read its value with `aws location describe-key --key-name <this>` (set as NEXT_PUBLIC_LOCATION_API_KEY)
     Value: !Ref MapsApiKey

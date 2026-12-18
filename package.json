@@ -19,6 +19,9 @@
     "api:local": "cd services/api && sam build && sam local start-api --port 3001",
     "db:seed": "node --experimental-strip-types scripts/seed.mts",
     "check:auth": "node --experimental-strip-types scripts/check-auth.mts",
-    "check:holds": "node --experimental-strip-types scripts/check-holds.mts"
+    "check:holds": "node --experimental-strip-types scripts/check-holds.mts",
+    "job:stale": "node --experimental-strip-types scripts/run-job.mts CheckNetworkFunction",
+    "alerts:subscribe": "node --experimental-strip-types scripts/alerts-subscribe.mts",
+    "check:alerts": "node --experimental-strip-types scripts/check-alerts.mts"
   }
 }
