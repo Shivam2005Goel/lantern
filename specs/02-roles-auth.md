@@ -1,6 +1,6 @@
 # 02 · Roles and sign-in (Phase 3)
 
-Status: approved 18 Dec · Target: Fri 18 Dec 2026
+Status: done 18 Dec (live API 13/13 via `npm run check:auth`; browser flows 14/14 at 360 px; real-phone check deferred to Phase 12)
 
 ## Goal
 
