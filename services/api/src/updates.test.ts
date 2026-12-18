@@ -24,7 +24,7 @@ const send: Send = async (cmd) => {
   return {
     Items: [
       { shelterId: "demo-01", at: "2026-12-18T15:50:00.000Z", freeBeds: 3, openState: "open", byUserId: "care1", byRole: "caretaker" },
-      { shelterId: "demo-01", at: "2026-12-18T15:10:00.000Z", freeBeds: 9, openState: "open", byUserId: "coord", byRole: "coordinator", superseded: true },
+      { shelterId: "demo-01", at: "2026-12-18T15:10:00.000Z", freeBeds: 9, openState: "open", byUserId: "coord", byRole: "coordinator", superseded: true, source: "caretaker" },
     ],
   };
 };
@@ -39,8 +39,8 @@ test("own caretaker gets the shelter and its last 10 updates, newest first", asy
   const body = JSON.parse(res.body);
   expect(body.shelter).toMatchObject({ shelterId: "demo-01", status: "few_left", ageMinutes: 10 });
   expect(body.updates).toEqual([
-    { at: "2026-12-18T15:50:00.000Z", freeBeds: 3, openState: "open", byRole: "caretaker", byMe: true, superseded: false },
-    { at: "2026-12-18T15:10:00.000Z", freeBeds: 9, openState: "open", byRole: "coordinator", byMe: false, superseded: true },
+    { at: "2026-12-18T15:50:00.000Z", freeBeds: 3, openState: "open", byRole: "caretaker", byMe: true, superseded: false, source: "caretaker" },
+    { at: "2026-12-18T15:10:00.000Z", freeBeds: 9, openState: "open", byRole: "coordinator", byMe: false, superseded: true, source: "caretaker" },
   ]);
   expect(queries.at(-1)!.input).toMatchObject({ TableName: "bedUpdates", ScanIndexForward: false, Limit: 10 });
 });

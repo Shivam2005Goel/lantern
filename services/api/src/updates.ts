@@ -3,7 +3,8 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { canWriteShelter, json, roleOf, subOf, type UserRow } from "./lib/auth";
 import type { Tables } from "./beds";
-import { heldFor, toView, type Send, type ShelterItem } from "./shelters";
+import { holdView } from "./holds";
+import { activeHolds, toView, type Send, type ShelterItem } from "./shelters";
 
 const HISTORY_LIMIT = 10;
 
@@ -28,7 +29,7 @@ export async function shelterUpdates(event: Pick<APIGatewayProxyEventV2WithJWTAu
   const shelter = (await send(new GetCommand({ TableName: tables.shelters, Key: { shelterId } }))).Item as unknown as ShelterItem | undefined;
   if (!shelter) return json(404, { error: "unknown_shelter" });
 
-  const [history, held] = await Promise.all([
+  const [history, incoming] = await Promise.all([
     send(
       new QueryCommand({
         TableName: tables.bedUpdates,
@@ -38,7 +39,7 @@ export async function shelterUpdates(event: Pick<APIGatewayProxyEventV2WithJWTAu
         Limit: HISTORY_LIMIT,
       }),
     ),
-    heldFor(send, tables.holds, shelterId!, now),
+    activeHolds(send, tables.holds, shelterId!, now),
   ]);
 
   const updates = (history.Items ?? []).map((u) => ({
@@ -48,6 +49,9 @@ export async function shelterUpdates(event: Pick<APIGatewayProxyEventV2WithJWTAu
     byRole: u.byRole,
     byMe: u.byUserId === sub,
     superseded: u.superseded === true,
+    source: u.source ?? "caretaker",
   }));
-  return json(200, { shelter: toView(shelter, held, now), updates });
+  // Spec 05: the caretaker's Incoming list comes with the same 15 s refresh. Nothing about the volunteer.
+  const held = incoming.reduce((s, h) => s + h.beds, 0);
+  return json(200, { shelter: toView(shelter, held, now), updates, incoming: incoming.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)).map((h) => holdView(h, now)) });
 }

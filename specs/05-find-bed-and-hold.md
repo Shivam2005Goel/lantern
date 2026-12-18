@@ -1,6 +1,6 @@
 # 05 · Find a bed and hold it (Phase 6)
 
-Status: draft · Target: Sat 19 Dec 2026
+Status: approved 18 Dec (all 8 decisions) · Target: Sat 19 Dec 2026
 
 ## Goal
 
@@ -85,7 +85,7 @@ All routes behind the Cognito JWT authorizer (spec 02).
 | `GET /holds/mine` | volunteer, coordinator | The caller's active hold (or `null`) and their last ended hold tonight |
 | `POST /holds/{holdId}/cancel` | the hold's volunteer, coordinator | `active` → `cancelled` |
 | `POST /holds/{holdId}/arrive` | caretaker of that shelter, coordinator | `active` → `arrived`, and lowers `freeBeds` by `beds` |
-| `GET /shelters/{shelterId}/holds` | caretaker of that shelter, coordinator | Active holds, soonest-expiring first |
+| `GET /shelters/{shelterId}/updates` (existing, spec 03) | caretaker of that shelter, coordinator | Now also returns `incoming`: active holds, soonest-expiring first. One 15 s poll serves the whole caretaker screen, instead of a separate holds route |
 
 ### Creating a hold (no double-booking)
 
@@ -130,7 +130,7 @@ Each new function gets only what it uses. For example, `CreateHold` can read `sh
   - caretaker of another shelter → 403 on arrive
   - volunteer B → 403 on A's hold
   - second hold by the same volunteer → 409 `one_hold`
-  - a hold with a 1-minute expiry (test-only setting) frees its bed after a minute
+  - a hold written straight to the table with 1 minute left frees its bed after a minute with no job run, then the expiry job marks it (no test-only switch in the deployed code)
 - **Browser (360 px, production build):**
   - Find a bed for a family of 3 from Kashmere Gate shows top 3 in under 1 s
   - Hold, and the volunteer list shows the beds lowered
@@ -144,7 +144,7 @@ Each new function gets only what it uses. For example, `CreateHold` can read `sh
 
 Extending a hold, holds for more than 10 people, holding for mixed groups, push notifications (polling is enough for now), SMS, cold-night patrol routes (Phase 8), turning a sighting into a hold (Phase 10).
 
-## Decisions needing approval
+## Decisions (approved 18 Dec)
 
 These change bed-count and privacy logic and add AWS use, so per `CLAUDE.md` they need your OK:
 

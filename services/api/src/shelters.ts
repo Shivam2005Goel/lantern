@@ -49,6 +49,11 @@ export async function listShelters(send: Send, now: Date, tables: { shelters: st
 }
 
 export async function heldFor(send: Send, holdsTable: string, shelterId: string, now: Date): Promise<number> {
+  return heldBeds(await activeHolds(send, holdsTable, shelterId, now), now);
+}
+
+/** Holds still counting against a shelter: active and not yet expired, soonest-expiring first. */
+export async function activeHolds(send: Send, holdsTable: string, shelterId: string, now: Date): Promise<HoldItem[]> {
   const res = await send(
     new QueryCommand({
       TableName: holdsTable,
@@ -57,7 +62,16 @@ export async function heldFor(send: Send, holdsTable: string, shelterId: string,
       ExpressionAttributeValues: { ":s": shelterId, ":now": now.toISOString() },
     }),
   );
-  return heldBeds((res.Items ?? []) as unknown as Hold[], now);
+  return ((res.Items ?? []) as unknown as HoldItem[]).filter((h) => h.status === "active");
+}
+
+export interface HoldItem extends Hold {
+  holdId: string;
+  shelterId: string;
+  groupType: string;
+  volunteerId: string;
+  createdAt: string;
+  endedAt?: string;
 }
 
 /** The shape every shelter read returns (spec 01). */

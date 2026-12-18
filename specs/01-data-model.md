@@ -66,7 +66,7 @@ Rule for offline updates (detailed in Phase 4): `at` is the time the caretaker t
 
 ### `holds`
 
-Key: `holdId` (S). GSI `byShelter`: `shelterId` + `expiresAt`.
+Key: `holdId` (S). GSI `byShelter`: `shelterId` + `expiresAt`. GSI `byVolunteer`: `volunteerId` + `expiresAt` (spec 05: one active hold per volunteer, `GET /holds/mine`).
 
 | Field | Notes |
 | --- | --- |
@@ -76,6 +76,7 @@ Key: `holdId` (S). GSI `byShelter`: `shelterId` + `expiresAt`.
 | `volunteerId` | Who holds it |
 | `status` | `active`, `arrived`, `cancelled` or `expired` |
 | `createdAt`, `expiresAt` | `expiresAt` = `createdAt` + 30 min |
+| `endedAt`, `endedBy` | Set when the hold is cancelled, arrives or expires (spec 05) |
 | `ttl` | 30 days (kept for the night's figures and the brief) |
 
 Nothing about the person being helped is stored: no name, photo, ID or note.

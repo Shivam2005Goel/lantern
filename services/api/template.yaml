@@ -16,7 +16,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - http://localhost:3000 # Amplify URL added in Phase 12
-        AllowMethods: [GET, PUT]
+        AllowMethods: [GET, PUT, POST]
         AllowHeaders: [content-type, authorization]
       # Spec 02: every route needs a Cognito access token unless it opts out.
       Auth:
@@ -222,6 +222,229 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${UpdatesFunction}
       RetentionInDays: 14
 
+  CreateHoldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: holds.createHandler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # Spec 05: read the shelter and its holds, then lock the shelter (holdSeq) and add the hold in one transaction.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt HoldsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: [!Sub "${HoldsTable.Arn}/index/byShelter", !Sub "${HoldsTable.Arn}/index/byVolunteer"]
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /holds
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/holds.ts
+
+  CreateHoldLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CreateHoldFunction}
+      RetentionInDays: 14
+
+  MyHoldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: holds.mineHandler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # Read only: the caller's own holds.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub "${HoldsTable.Arn}/index/byVolunteer"
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /holds/mine
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/holds.ts
+
+  MyHoldLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${MyHoldFunction}
+      RetentionInDays: 14
+
+  CancelHoldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: holds.cancelHandler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # Read and end one hold.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HoldsTable.Arn
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /holds/{holdId}/cancel
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/holds.ts
+
+  CancelHoldLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${CancelHoldFunction}
+      RetentionInDays: 14
+
+  ArriveHoldFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: holds.arriveHandler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # End the hold, lower the shelter's freeBeds and add history, in one transaction.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: [!GetAtt HoldsTable.Arn, !GetAtt SheltersTable.Arn]
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub "${HoldsTable.Arn}/index/byShelter"
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt BedUpdatesTable.Arn
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /holds/{holdId}/arrive
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/holds.ts
+
+  ArriveHoldLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ArriveHoldFunction}
+      RetentionInDays: 14
+
+  ExpireHoldsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: expire-holds.handler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # Bookkeeping job (spec 05): find active holds past expiresAt and mark them expired.
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Scan, dynamodb:UpdateItem]
+              Resource: !GetAtt HoldsTable.Arn
+      Events:
+        Every15Min:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: rate(15 minutes)
+            Description: Mark holds past their 30 minutes as expired (beds already free themselves on read)
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - jobs/expire-holds.ts
+
+  ExpireHoldsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ExpireHoldsFunction}
+      RetentionInDays: 14
+
   # Sign-in: spec 02-roles-auth.md
   UserPool:
     Type: AWS::Cognito::UserPool
@@ -282,9 +505,12 @@ Resources:
       KeyName: !Sub ${AWS::StackName}-maps
       Description: Map tiles for the Lantern web app (browser key, referrer-restricted)
       NoExpiry: true
+      ForceUpdate: true # required to change restrictions on a key used in the last 7 days
       Restrictions:
-        AllowActions: ["geo-maps:GetTile", "geo-maps:GetStaticMap"]
-        AllowResources: [!Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"]
+        AllowActions: ["geo-maps:GetTile", "geo-maps:GetStaticMap", "geo-routes:CalculateRoutes"] # routes: spec 05
+        AllowResources:
+          - !Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"
+          - !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
         AllowReferers:
           - http://localhost:3000/* # Amplify URL added in Phase 12
 
@@ -321,12 +547,18 @@ Resources:
         - { AttributeName: holdId, AttributeType: S }
         - { AttributeName: shelterId, AttributeType: S }
         - { AttributeName: expiresAt, AttributeType: S }
+        - { AttributeName: volunteerId, AttributeType: S }
       KeySchema:
         - { AttributeName: holdId, KeyType: HASH }
       GlobalSecondaryIndexes:
         - IndexName: byShelter
           KeySchema:
             - { AttributeName: shelterId, KeyType: HASH }
+            - { AttributeName: expiresAt, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: byVolunteer # spec 05: one active hold per volunteer, GET /holds/mine
+          KeySchema:
+            - { AttributeName: volunteerId, KeyType: HASH }
             - { AttributeName: expiresAt, KeyType: RANGE }
           Projection: { ProjectionType: ALL }
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
