@@ -19,7 +19,7 @@ A web app that runs locally, calls a **deployed** `GET /health` Lambda through A
 
 npm workspaces at the root, so the root `package.json` holds every command listed in `CLAUDE.md`.
 
-```
+```text
 package.json            workspaces: apps/web, services/api; root scripts
 apps/web/               Next.js (App Router, TS, Tailwind, shadcn/ui)
 services/api/
@@ -76,7 +76,7 @@ All of these are either named in the stack or needed to build it:
 
 - Web: `next` 16.5, `react` 19, `react-dom`, `typescript`, `tailwindcss` 4 + `@tailwindcss/turbopack`, `eslint` + `eslint-config-next`
 - shadcn/ui (style `base-nova`), as installed by `shadcn init` on 18 Dec: `shadcn` (for its CSS), `@base-ui/react` (component primitives), `class-variance-authority`, `cn` (shadcn's replacement for `clsx` + `tailwind-merge`), `lucide-react` (icons), `tw-animate-css`
-- API: `typescript` (7.x, native compiler; type-checks in `npm test`), `esbuild` (SAM's TS build), `@types/aws-lambda`, `@types/node` 20
+- API: `typescript` (7.x, native compiler; type-checks in `npm test`), `esbuild` (SAM's TS build), `@types/aws-lambda`, `@types/node` 22 (Vitest 5 needs ≥ 22; SAM installs without the lockfile, so the conflict breaks `sam build`)
 - Both: `vitest`
 
 ## Machine prerequisites
