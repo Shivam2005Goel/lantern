@@ -50,6 +50,7 @@ Resources:
     Properties:
       CodeUri: ./
       Handler: shelters.handler
+      MemorySize: 512 # Lambda CPU scales with memory; at 128 MB a cold call took 2.9 s, target is < 1 s
       Environment:
         Variables:
           SHELTERS_TABLE: !Ref SheltersTable
