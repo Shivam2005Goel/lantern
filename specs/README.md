@@ -4,7 +4,7 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 
 | Spec | Phase | Status |
 | --- | --- | --- |
-| [00-setup.md](00-setup.md) | 1 · Setup | draft |
+| [00-setup.md](00-setup.md) | 1 · Setup | done |
 | 01-data-model.md | 2 · Data model | planned |
 | 02-roles-auth.md | 3 · Roles and sign-in | planned |
 | 03-caretaker-update.md | 4 · Caretaker update | planned |

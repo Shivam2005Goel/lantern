@@ -1,6 +1,6 @@
 # 00 · Setup (Phase 1)
 
-Status: draft · Target: Fri 18 Dec 2026
+Status: done (18 Dec; phone check on mobile data deferred to Phase 12) · Target: Fri 18 Dec 2026
 
 ## Goal
 
@@ -103,8 +103,8 @@ Auth, data, PWA manifest, Amplify Hosting, CI. Each belongs to a later phase.
 ## Open questions
 
 1. ~~Budget or billing alarm?~~ Budget (decided 18 Dec).
-2. Budget limit: USD 10 a month unless changed.
-3. GitHub repo name and owner account?
+2. ~~Budget limit?~~ Kept the account's existing "My Monthly Cost Budget" (USD 20 a month, whole account) instead of adding one (18 Dec).
+3. ~~GitHub repo?~~ Public at github.com/Shivam2005Goel/lantern (18 Dec).
 4. ~~Which AWS account?~~ Decided 18 Dec: IAM user `lantern-deploy` (CLI profile `lantern`) in the same account as another project, so the budget covers both. First deploy done: `GET /health` OK.
 5. Runtime: `nodejs20.x` was deprecated on 30 Apr 2026. Lambda still lets us create functions on it until 29 Jul 2027, so it works for the hackathon, but `nodejs22.x` is a one-line change if we want a supported runtime.
 
