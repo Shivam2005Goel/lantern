@@ -76,7 +76,7 @@ All of these are either named in the stack or needed to build it:
 
 - Web: `next` 16.5, `react` 19, `react-dom`, `typescript`, `tailwindcss` 4 + `@tailwindcss/turbopack`, `eslint` + `eslint-config-next`
 - shadcn/ui (style `base-nova`), as installed by `shadcn init` on 18 Dec: `shadcn` (for its CSS), `@base-ui/react` (component primitives), `class-variance-authority`, `cn` (shadcn's replacement for `clsx` + `tailwind-merge`), `lucide-react` (icons), `tw-animate-css`
-- API: `typescript`, `esbuild` (SAM's TS build), `@types/aws-lambda`
+- API: `typescript` (7.x, native compiler; type-checks in `npm test`), `esbuild` (SAM's TS build), `@types/aws-lambda`, `@types/node` 20
 - Both: `vitest`
 
 ## Machine prerequisites
@@ -106,6 +106,8 @@ Auth, data, PWA manifest, Amplify Hosting, CI. Each belongs to a later phase.
 1. ~~Budget or billing alarm?~~ Budget (decided 18 Dec).
 2. Budget limit: USD 10 a month unless changed.
 3. GitHub repo name and owner account?
+4. Which AWS account? The local CLI profile is IAM user `batchwatch-deploy`, which looks like another project's user. Confirm before the first deploy.
+5. Runtime: `nodejs20.x` was deprecated on 30 Apr 2026. Lambda still lets us create functions on it until 29 Jul 2027, so it works for the hackathon, but `nodejs22.x` is a one-line change if we want a supported runtime.
 
 ## Notes
 
