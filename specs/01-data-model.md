@@ -1,6 +1,6 @@
 # 01 · Data model (Phase 2)
 
-Status: draft · Target: Fri 18 Dec 2026
+Status: approved 18 Dec · Target: Fri 18 Dec 2026
 
 ## Goal
 
@@ -20,7 +20,7 @@ The data the whole app stands on: DynamoDB tables, the rule that turns a bed cou
 - **Times** are ISO 8601 strings in UTC (`2026-12-18T15:54:08.218Z`). The UI shows them in IST.
 - **TTL** attributes are epoch seconds in a field named `ttl`.
 - **IDs** are `crypto.randomUUID()`. No new dependency.
-- **Night of**: a night runs 7 PM–8 AM IST. `nightOf(t)` is the IST calendar date of `t − 12 h`, so 18 Dec 7 PM to 19 Dec 8 AM is the night of `2026-12-18`. Alerts and the morning brief use it.
+- **Night of**: a night runs 7 PM–8 AM IST. `nightOf(t)` is the IST calendar date of `t − 8 h` (any shift between 8 h and 19 h splits days in the daytime gap), so 18 Dec 7 PM to 19 Dec 8 AM is the night of `2026-12-18`. Alerts and the morning brief use it.
 - **Demo data**: every seeded item has `demo: true`, and the API passes it on so the UI can show a "Demo" label.
 - **Billing**: all tables are on-demand (`PAY_PER_REQUEST`). At demo volumes the cost is a few cents at most.
 - **Table names** are `${StackName}-<name>`, for example `lantern-dev-shelters`, so the seed script can find them without reading stack outputs.
@@ -182,9 +182,9 @@ Response `200`:
 
 ## Seed data
 
-`npm run db:seed` runs `scripts/seed.ts` (Node's built-in type stripping, no new runner). It uses the `lantern` AWS profile unless `AWS_PROFILE` is set, and the `lantern-dev` stack unless `STACK` is set.
+`npm run db:seed` runs `scripts/seed.mts` with data from `scripts/demo-shelters.json` (Node's built-in type stripping, no new runner). It uses the `lantern` AWS profile unless `AWS_PROFILE` is set, and the `lantern-dev` stack unless `STACK` is set.
 
-- 25 fictional shelters named "Demo Shelter · <area>", placed in real Delhi areas where night shelters are common: Kashmere Gate, Yamuna Pushta, Jama Masjid, Chandni Chowk, Paharganj, Ajmeri Gate, Hanuman Mandir, Nizamuddin, Sarai Kale Khan, AIIMS, Safdarjung, Lodhi Road, Rajghat, ITO, Karol Bagh, Azadpur, Shahdara, Okhla, Mehrauli, Dwarka, Rohini, Seelampur, Geeta Colony, Sarai Rohilla and Lajpat Nagar. They are not real shelters, and the data must never look like a real shelter's live count.
+- 25 fictional shelters named "Demo Shelter · <area>", placed in real Delhi areas where night shelters are common: Kashmere Gate, Yamuna Pushta, Jama Masjid, Chandni Chowk, Paharganj, Ajmeri Gate, Hanuman Mandir, Nizamuddin, Sarai Kale Khan, AIIMS, Safdarjung, Lodhi Road, Rajghat, ITO, Karol Bagh, Azadpur, Shahdara, Okhla, Mehrauli, Dwarka, Rohini, Seelampur, Geeta Colony, Tis Hazari and Lajpat Nagar. They are not real shelters, and the data must never look like a real shelter's live count.
 - Fixed shelter IDs and fixed data, so every run gives the same board. `updatedAt` is set relative to the time of seeding.
 - Status mix: about 15 Beds free, 4 Few left, 3 Full (2 of them close together, Nizamuddin and Sarai Kale Khan, to demo a full cluster in Phase 7), 1 Closed and 2 Stale. At least 4 shelters with free beds lie within 2 km of Kashmere Gate, the demo volunteer's start point.
 - `serves` mix: mostly men, at least 4 women-only and 3 family shelters.
@@ -199,7 +199,7 @@ Response `200`:
 - `nightOf` test: 18 Dec 19:00 IST and 19 Dec 07:59 IST both give `2026-12-18`; 19 Dec 08:00 IST gives `2026-12-19`.
 - Handler test for `GET /shelters` with the DynamoDB client mocked by hand (no mocking library).
 
-## Dependencies to approve
+## Dependencies (approved 18 Dec)
 
 - `@aws-sdk/client-dynamodb` and `@aws-sdk/lib-dynamodb` (official AWS SDK v3). Lambda's Node runtime already includes them, so esbuild leaves them out of the bundle (`External: ["@aws-sdk/*"]`); they are installed for types, tests and the seed script.
 
@@ -207,9 +207,9 @@ Response `200`:
 
 Writing counts (Phase 4), creating holds (Phase 6), the stale job and alerts (Phase 7), users and auth (Phase 3), distance sorting (Phase 5).
 
-## Decisions needing approval
+## Decisions (approved 18 Dec)
 
-These change bed-count or status logic, so per `CLAUDE.md` they need your OK:
+These change bed-count or status logic, so per `CLAUDE.md` they needed approval. All four were approved on 18 Dec; #4 is built in Phase 6.
 
 1. **Closed beats Stale.** A shelter marked Closed stays Closed however old its update is, so a shelter shut for the season doesn't trigger a stale alert every night. Everything else goes Stale after 3 h.
 2. **Holds counted at read time, not stored as a counter.** An expired hold frees its bed instantly with no job, and the count can never drift. The cost: creating a hold reads the shelter's active holds first. Two volunteers holding the last bed at the same moment is prevented by the `holdSeq` optimistic lock (Phase 6).
