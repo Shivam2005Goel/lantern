@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ColdBanner } from "@/components/cold-banner";
 import type { HoldView } from "@/components/find-bed";
 import { Button } from "@/components/ui/button";
 import { apiFetch, SignedOutError, type Me } from "@/lib/api";
@@ -184,6 +185,8 @@ export function CaretakerBoard({ me }: { me: Me }) {
         </p>
         {fromCache && <p className="text-base text-amber-300">{t.offlineView(time(snap.loadedAt))}</p>}
       </div>
+
+      <ColdBanner role="caretaker" />
 
       {(snap.incoming ?? []).length > 0 && (
         <section className="flex flex-col gap-2 rounded-lg border-2 border-emerald-500 p-3" data-testid="incoming">

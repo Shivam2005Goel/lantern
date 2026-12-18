@@ -31,12 +31,14 @@ export default function ShelterMap({
   radiusKm,
   onSelect,
   route,
+  stops,
 }: {
   shelters: Placed[];
   position: Position | null;
   radiusKm: number | null;
   onSelect: (shelterId: string) => void;
   route: [number, number][] | null;
+  stops?: { n: number; lat: number; lng: number; kind: "hotspot" | "shelter" }[] | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -132,6 +134,22 @@ export default function ShelterMap({
       src?.setData({ type: "FeatureCollection", features: position && radiusKm ? [ring(position, radiusKm)] : [] });
     }
   }, [position, radiusKm, ready]);
+
+  // Spec 07: numbered patrol stops; shelters get a small number beside their pin, outreach points a purple dot.
+  const stopMarkers = useRef<maplibregl.Marker[]>([]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    for (const mk of stopMarkers.current) mk.remove();
+    stopMarkers.current = (stops ?? []).map((s) => {
+      const el = document.createElement("div");
+      el.dataset.patrolStop = String(s.n);
+      el.style.zIndex = "2";
+      el.className = `flex items-center justify-center rounded-full border-2 border-black font-bold shadow-lg ${s.kind === "hotspot" ? "size-8 bg-violet-500 text-white" : "size-6 bg-white text-sm text-black"}`;
+      el.textContent = String(s.n);
+      return new maplibregl.Marker({ element: el, offset: s.kind === "shelter" ? [18, -18] : [0, 0] }).setLngLat([s.lng, s.lat]).addTo(m);
+    });
+  }, [stops]);
 
   // Spec 05: the route to the held shelter, fitted into view.
   useEffect(() => {

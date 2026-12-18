@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ColdBanner } from "@/components/cold-banner";
 import { FindBed, MyHold, type HoldView } from "@/components/find-bed";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { apiFetch, SignedOutError } from "@/lib/api";
 import { formatAgo, useT } from "@/lib/i18n";
 import { arrange, type Filters, type Group, type Placed, type Position, type ShelterView } from "@/lib/nearby";
+import { planPatrol, selectStops, type Hotspot, type Patrol } from "@/lib/patrol";
 import { fetchRoute, type Route, type TravelMode } from "@/lib/route";
 
 // Spec 04: the map (and MapLibre) loads only when its tab is opened, so the list is never kept waiting.
@@ -60,6 +62,8 @@ export function VolunteerBoard() {
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [holdBusy, setHoldBusy] = useState(false);
   const [holdError, setHoldError] = useState<string | null>(null);
+  const [patrol, setPatrol] = useState<{ plan: Patrol | null; busy: boolean; ms?: number }>({ plan: null, busy: false });
+  const [hotspots, setHotspots] = useState<Hotspot[] | null>(null);
   const [route, setRoute] = useState<{ holdId: string; mode: TravelMode; route: Route | null; error: boolean } | null>(null);
   const [filters, setFiltersState] = useState<Filters>(() => stored(FILTERS_KEY, { groups: [], freeOnly: true, radiusKm: 2 }));
   const [place, setPlaceState] = useState<Place>(() => stored<Place>(PLACE_KEY, { kind: "gps" }));
@@ -191,11 +195,33 @@ export function VolunteerBoard() {
     }
   }
 
+  // Spec 07: only when tapped. Hotspots are fetched once; the route is planned in the browser.
+  async function showPatrol() {
+    if (!position || !snap) return;
+    setTab("map");
+    setPatrol({ plan: null, busy: true });
+    const t0 = performance.now();
+    let spots = hotspots;
+    if (!spots) {
+      try {
+        const res = await apiFetch("/hotspots");
+        spots = res.ok ? (await res.json()).hotspots : [];
+      } catch {
+        spots = [];
+      }
+      setHotspots(spots);
+    }
+    const plan = await planPatrol(position, selectStops(position, spots ?? [], snap.shelters, elapsedMin));
+    setRoute(null);
+    setPatrol({ plan, busy: false, ms: Math.round(performance.now() - t0) });
+  }
+
   async function showRoute(h: HoldView, mode: TravelMode) {
     if (!position || !holdShelter) return;
     setHoldBusy(true);
     try {
       setRoute({ holdId: h.holdId, mode, route: await fetchRoute(position, holdShelter, mode), error: false });
+      setPatrol({ plan: null, busy: false });
       setTab("map");
     } catch {
       setRoute({ holdId: h.holdId, mode, route: null, error: true });
@@ -247,6 +273,8 @@ export function VolunteerBoard() {
           </select>
         </div>
       )}
+
+      <ColdBanner role="volunteer" onPatrol={() => void showPatrol()} />
 
       {shownHold && (
         <MyHold
@@ -317,7 +345,47 @@ export function VolunteerBoard() {
       {!snap && <p role="status">{fromCache ? t.loading : t.offline}</p>}
 
       {tab === "map" && mapShelters && (
-        <ShelterMap shelters={all} position={position} radiusKm={filters.radiusKm} onSelect={setSelected} route={shownRoute?.route?.line ?? null} />
+        <>
+          <Button variant="outline" className="h-12 text-lg" disabled={patrol.busy || !position} onClick={() => void showPatrol()}>
+            🚶 {patrol.busy ? t.loading : t.patrol}
+          </Button>
+          <ShelterMap
+            shelters={all}
+            position={position}
+            radiusKm={filters.radiusKm}
+            onSelect={setSelected}
+            route={patrol.plan?.line ?? shownRoute?.route?.line ?? null}
+            stops={patrol.plan?.stops.map((s, i) => ({ n: i + 1, lat: s.lat, lng: s.lng, kind: s.kind })) ?? null}
+          />
+          {patrol.plan && (
+            <section data-testid="patrol" data-ms={patrol.ms} className="flex flex-col gap-2 rounded-lg border border-border p-3">
+              {patrol.plan.stops.length === 0 ? (
+                <p className="text-lg">{t.noStops}</p>
+              ) : (
+                <>
+                  <p className="text-lg font-semibold" data-testid="patrol-summary">
+                    {t.patrolSummary(patrol.plan.stops.length, patrol.plan.km.toFixed(1), t.duration(patrol.plan.minutes))}
+                  </p>
+                  {patrol.plan.approximate && <p className="text-base text-amber-300">{t.approximate}</p>}
+                  <ol className="flex flex-col divide-y divide-border">
+                    {patrol.plan.stops.map((s, i) => (
+                      <li key={s.id} data-stop={s.kind} className="flex items-center justify-between gap-2 py-2 text-base">
+                        <span>
+                          <span className={`mr-2 inline-flex size-7 items-center justify-center rounded-full font-bold ${s.kind === "hotspot" ? "bg-violet-500 text-white" : "bg-emerald-500 text-black"}`}>{i + 1}</span>
+                          {s.kind === "shelter" ? `${s.name} · ${t.beds(s.shelter?.availableBeds ?? 0)}` : s.name}
+                        </span>
+                        <span className="shrink-0 text-muted-foreground">{s.legKm === null ? "" : `${s.legKm.toFixed(1)} km`}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <Button variant="outline" className="h-11 text-base" onClick={() => setPatrol({ plan: null, busy: false })}>
+                    {t.clearPatrol}
+                  </Button>
+                </>
+              )}
+            </section>
+          )}
+        </>
       )}
 
       {tab === "list" && sections && (
