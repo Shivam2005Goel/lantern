@@ -1,6 +1,6 @@
 # 06 · Stale and capacity alerts (Phase 7)
 
-Status: draft · Target: Sat 19 Dec 2026
+Status: approved 18 Dec (all 8 decisions) · Target: Sat 19 Dec 2026
 
 ## Goal
 
@@ -102,11 +102,11 @@ Each alert stores the numbers behind it in `figures`: shelter ids, ages in minut
 
 The cold-night check and volunteer emails (Phase 8), the full dashboard (Phase 9), the morning brief (Phase 11), SMS or WhatsApp alerts, alerts to caretakers (they have the 2-hour nudge on their screen), and acknowledging or snoozing alerts.
 
-## Decisions needing approval
+## Decisions (approved 18 Dec)
 
 These add an AWS service (SNS) and send email, so per `CLAUDE.md` they need your OK:
 
-1. **Amazon SNS email** to coordinators: one topic, one email per new alert, English subject. Subscribers are added by a command, never stored in the repo, and each must confirm by email. **Which address should I subscribe for testing?** Give it when you approve, or run `npm run alerts:subscribe -- <email>` yourself. It goes only to AWS, not to git.
+1. **Amazon SNS email** to coordinators: one topic, one email per new alert, English subject. Subscribers are added by a command, never stored in the repo, and each must confirm by email. The test subscriber was given at approval and subscribed with the command; it is not recorded in the repo.
 2. **Schedule:** every 30 min, 7 PM–7:30 AM IST (26 runs a night) via EventBridge Scheduler.
 3. **Full cluster:** at least 3 fresh, non-Closed shelters within 2 km, all with 0 available beds. Stale ones don't count as free. Radius and minimum are in config.
 4. **No repeats:** once per stale episode (shelter and `updatedAt`) and once per night per cluster set, using marker items in the `alerts` table.
