@@ -274,6 +274,20 @@ Resources:
     Type: AWS::Cognito::UserPoolGroup
     Properties: { UserPoolId: !Ref UserPool, GroupName: coordinator }
 
+  # Map tiles for the browser: spec 04-map-and-list.md. The key is public by nature, so it is restricted
+  # to map reads from our own origins. Only tiles are billed (style, sprite and glyph requests are free).
+  MapsApiKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub ${AWS::StackName}-maps
+      Description: Map tiles for the Lantern web app (browser key, referrer-restricted)
+      NoExpiry: true
+      Restrictions:
+        AllowActions: ["geo-maps:GetTile", "geo-maps:GetStaticMap"]
+        AllowResources: [!Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"]
+        AllowReferers:
+          - http://localhost:3000/* # Amplify URL added in Phase 12
+
   # Tables: spec 01-data-model.md. On-demand billing; names fixed so scripts can find them.
   SheltersTable:
     Type: AWS::DynamoDB::Table
@@ -360,3 +374,6 @@ Outputs:
   WebClientId:
     Description: Cognito app client for the web app (set as NEXT_PUBLIC_COGNITO_CLIENT_ID)
     Value: !Ref WebClient
+  MapsApiKeyName:
+    Description: Read its value with `aws location describe-key --key-name <this>` (set as NEXT_PUBLIC_LOCATION_API_KEY)
+    Value: !Ref MapsApiKey
