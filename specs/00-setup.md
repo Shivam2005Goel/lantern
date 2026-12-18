@@ -68,9 +68,9 @@ Real `.env` files are git-ignored. No secrets exist yet.
 
 ## Billing alert
 
-AWS only publishes billing metrics in **us-east-1**, so a CloudWatch billing alarm can't live in ap-south-1. Proposal: use an **AWS Budget** instead (monthly, USD 10, email at 50 / 80 / 100 % of actual spend). Budgets are global, free for the first two, and need no regional resource. It is created once in the console (or by CLI), not in the SAM stack, because it covers the whole account.
+AWS only publishes billing metrics in **us-east-1**, so a CloudWatch billing alarm can't live in ap-south-1. Decided (18 Dec): use an **AWS Budget** instead (monthly, USD 10, email at 50 / 80 / 100 % of actual spend). Budgets are global, free for the first two, and need no regional resource. It is created once in the console (or by CLI), not in the SAM stack, because it covers the whole account.
 
-## Dependencies to approve
+## Dependencies (approved 18 Dec)
 
 All of these are either named in the stack or needed to build it:
 
@@ -102,6 +102,10 @@ Auth, data, PWA manifest, Amplify Hosting, CI. Each belongs to a later phase.
 
 ## Open questions
 
-1. OK to use an AWS Budget instead of a CloudWatch billing alarm (which would have to sit in us-east-1)?
-2. Budget limit: is USD 10 a month right for our credits?
+1. ~~Budget or billing alarm?~~ Budget (decided 18 Dec).
+2. Budget limit: USD 10 a month unless changed.
 3. GitHub repo name and owner account?
+
+## Notes
+
+- Root scripts for `db:seed` and `job:*` are added in the phases that create them (2, 7, 8, 11), so no script points at missing code.
