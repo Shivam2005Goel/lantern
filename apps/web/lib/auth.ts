@@ -72,24 +72,27 @@ export async function getAccessToken(force = false): Promise<string | null> {
   const s = read();
   if (!s) return null;
   if (!force && s.expiresAt - Date.now() > REFRESH_EARLY_MS) return s.accessToken;
-  refreshing ??= (async () => {
-    try {
-      const r = await cognito("InitiateAuth", { AuthFlow: "REFRESH_TOKEN_AUTH", ClientId: CLIENT_ID, AuthParameters: { REFRESH_TOKEN: s.refreshToken } });
-      const a = r.AuthenticationResult;
-      save({ ...s, accessToken: a.AccessToken, expiresAt: Date.now() + a.ExpiresIn * 1000 });
-      return a.AccessToken as string;
-    } catch (e) {
-      // Refresh token expired or revoked: signed out. Offline: keep the session and let the caller retry.
-      if (e instanceof AuthError && e.code === "wrong_credentials") {
-        clearSession();
-        return null;
-      }
-      throw e;
-    } finally {
-      refreshing = null;
-    }
-  })();
+  // .finally on the promise so it can't run before the assignment (see lib/queue.ts flush).
+  refreshing ??= refresh(s).finally(() => {
+    refreshing = null;
+  });
   return refreshing;
+}
+
+async function refresh(s: Session): Promise<string | null> {
+  try {
+    const r = await cognito("InitiateAuth", { AuthFlow: "REFRESH_TOKEN_AUTH", ClientId: CLIENT_ID, AuthParameters: { REFRESH_TOKEN: s.refreshToken } });
+    const a = r.AuthenticationResult;
+    save({ ...s, accessToken: a.AccessToken, expiresAt: Date.now() + a.ExpiresIn * 1000 });
+    return a.AccessToken as string;
+  } catch (e) {
+    // Refresh token expired or revoked: signed out. Offline: keep the session and let the caller retry.
+    if (e instanceof AuthError && e.code === "wrong_credentials") {
+      clearSession();
+      return null;
+    }
+    throw e;
+  }
 }
 
 export async function signOut() {

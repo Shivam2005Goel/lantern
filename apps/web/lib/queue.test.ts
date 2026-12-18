@@ -41,3 +41,11 @@ test("nothing queued: no request", async () => {
   expect(await flush(async () => { called = true; return new Response(); }, store)).toBeNull();
   expect(called).toBe(false);
 });
+
+test("an empty flush does not block the next one (regression: send never happened after start)", async () => {
+  expect(await flush(respond(200), store)).toBeNull(); // app start: nothing queued
+  setPending(p(7), store);
+  const res = await flush(respond(200), store);
+  expect(res?.status).toBe(200);
+  expect(readPending(store)).toBeNull();
+});

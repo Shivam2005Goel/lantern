@@ -40,18 +40,22 @@ let inFlight: Promise<Response | null> | null = null;
 
 /** Sends the queued update once. Returns the response, or null if nothing was queued or the network failed. */
 export function flush(send: (p: Pending) => Promise<Response>, store: Store = defaultStore()): Promise<Response | null> {
-  inFlight ??= (async () => {
-    const p = readPending(store);
-    if (!p) return null;
-    try {
-      const res = await send(p);
-      if (isFinal(res.status)) clearPending(p.clientUpdateId, store);
-      return res;
-    } catch {
-      return null; // offline or the request failed: stays queued
-    } finally {
-      inFlight = null;
-    }
-  })();
+  // .finally on the promise, not inside it: an empty queue finishes synchronously, and clearing
+  // inFlight before it is assigned would leave a finished promise in place and block every later send.
+  inFlight ??= sendOnce(send, store).finally(() => {
+    inFlight = null;
+  });
   return inFlight;
+}
+
+async function sendOnce(send: (p: Pending) => Promise<Response>, store: Store): Promise<Response | null> {
+  const p = readPending(store);
+  if (!p) return null;
+  try {
+    const res = await send(p);
+    if (isFinal(res.status)) clearPending(p.clientUpdateId, store);
+    return res;
+  } catch {
+    return null; // offline or the request failed: stays queued
+  }
 }
