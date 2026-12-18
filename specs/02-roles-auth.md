@@ -1,6 +1,6 @@
 # 02 · Roles and sign-in (Phase 3)
 
-Status: draft · Target: Fri 18 Dec 2026
+Status: approved 18 Dec · Target: Fri 18 Dec 2026
 
 ## Goal
 
@@ -43,7 +43,7 @@ Each user is in exactly one group.
 | Role | `cognito:groups` claim of the access token | No database call. The HTTP API passes it to Lambda as a string like `"[caretaker]"`, so it is parsed, not read as an array |
 | Caretaker's shelter | `users` table, looked up by `sub` on every write | Always current: a coordinator can move a caretaker to another shelter without waiting for a token refresh |
 
-A user with no `users` row, or a caretaker without a `shelterId`, gets `403` on every write.
+A user with no `users` row, a caretaker without a `shelterId`, or a token role that differs from `users.role` (for example, a coordinator demoted less than an hour ago) gets `403` on every write.
 
 ## API
 
@@ -113,9 +113,9 @@ Re-running the seed updates existing users instead of failing.
 
 Coordinator screens to create and manage users (Phase 9), password reset by email or SMS, MFA, the caretaker update screen itself (Phase 4).
 
-## Decisions needing approval
+## Decisions (approved 18 Dec)
 
-These change auth, so per `CLAUDE.md` they need your OK:
+These change auth, so per `CLAUDE.md` they needed approval. All seven were approved on 18 Dec.
 
 1. **Username and password only, accounts made by coordinators, no self sign-up, no SMS.**
 2. **Relaxed password policy:** 8+ characters with a number; no uppercase or symbol needed.
