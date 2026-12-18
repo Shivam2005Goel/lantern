@@ -53,5 +53,5 @@ export async function shelterUpdates(event: Pick<APIGatewayProxyEventV2WithJWTAu
   }));
   // Spec 05: the caretaker's Incoming list comes with the same 15 s refresh. Nothing about the volunteer.
   const held = incoming.reduce((s, h) => s + h.beds, 0);
-  return json(200, { shelter: toView(shelter, held, now), updates, incoming: incoming.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)).map((h) => holdView(h, now)) });
+  return json(200, { now: now.toISOString(), shelter: toView(shelter, held, now), updates, incoming: incoming.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)).map((h) => holdView(h, now)) });
 }
