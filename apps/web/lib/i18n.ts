@@ -98,6 +98,9 @@ const strings = {
     incomingRow: (n: number, g: string, m: number) => `${n} लोग · ${g} · ${m} मिनट बाकी`,
     arrived: "पहुँच गए ✓",
     byArrival: "पहुँचे",
+    alerts: "आज रात के अलर्ट",
+    noAlerts: "आज रात अभी कोई अलर्ट नहीं।",
+    alertType: { stale: "अपडेट नहीं", full_cluster: "इलाका भरा", cold_night: "ठंडी रात", brief: "सुबह का सार" } as Record<string, string>,
   },
   en: {
     signInTitle: "Sign in",
@@ -191,6 +194,9 @@ const strings = {
     incomingRow: (n: number, g: string, m: number) => `${n} ${n === 1 ? "person" : "people"} · ${g} · ${m} min left`,
     arrived: "Arrived ✓",
     byArrival: "Arrival",
+    alerts: "Tonight's alerts",
+    noAlerts: "No alerts tonight yet.",
+    alertType: { stale: "Not updating", full_cluster: "Area full", cold_night: "Cold night", brief: "Morning brief" } as Record<string, string>,
   },
 } as const;
 
