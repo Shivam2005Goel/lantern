@@ -10,7 +10,7 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 | [03-caretaker-update.md](03-caretaker-update.md) | 4 · Caretaker update | done |
 | [04-map-and-list.md](04-map-and-list.md) | 5 · Live map and list | done |
 | [05-find-bed-and-hold.md](05-find-bed-and-hold.md) | 6 · Nearest bed and hold | done |
-| 06-alerts-scheduler.md | 7 · Stale and capacity alerts | planned |
+| [06-alerts-scheduler.md](06-alerts-scheduler.md) | 7 · Stale and capacity alerts | draft |
 | 07-cold-night-and-route.md | 8 · Cold night and patrol route | planned |
 | 08-coordinator-dashboard.md | 9 · Coordinator dashboard | planned |
 | 09-sightings.md | 10 · Sightings (stretch) | planned |
