@@ -16,8 +16,18 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - http://localhost:3000 # Amplify URL added in Phase 12
-        AllowMethods: [GET]
+        AllowMethods: [GET, PUT]
         AllowHeaders: [content-type, authorization]
+      # Spec 02: every route needs a Cognito access token unless it opts out.
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
+              audience:
+                - !Ref WebClient # access tokens carry it as client_id, which HTTP API accepts
 
   HealthFunction:
     Type: AWS::Serverless::Function
@@ -31,6 +41,8 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /health
             Method: GET
+            Auth:
+              Authorizer: NONE # the only public route
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
@@ -81,6 +93,143 @@ Resources:
     Properties:
       LogGroupName: !Sub /aws/lambda/${SheltersFunction}
       RetentionInDays: 14
+
+  MeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: me.handler
+      MemorySize: 256
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /me
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/me.ts
+
+  MeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${MeFunction}
+      RetentionInDays: 14
+
+  BedsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: beds.handler
+      MemorySize: 512
+      Environment:
+        Variables:
+          SHELTERS_TABLE: !Ref SheltersTable
+          HOLDS_TABLE: !Ref HoldsTable
+          USERS_TABLE: !Ref UsersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        # Least privilege (spec 02): read the user, read+update the shelter, append history, read holds.
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt BedUpdatesTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub ${HoldsTable.Arn}/index/byShelter
+      Events:
+        Put:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /shelters/{shelterId}/beds
+            Method: PUT
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/beds.ts
+
+  BedsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${BedsFunction}
+      RetentionInDays: 14
+
+  # Sign-in: spec 02-roles-auth.md
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub ${AWS::StackName}-users
+      UserPoolTier: LITE
+      MfaConfiguration: "OFF"
+      UsernameConfiguration:
+        CaseSensitive: false
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true # no self sign-up
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - { Name: admin_only, Priority: 1 } # no email/SMS; a coordinator resets passwords
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireNumbers: true
+          RequireLowercase: false
+          RequireUppercase: false
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: web
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  CaretakerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: caretaker }
+
+  VolunteerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: volunteer }
+
+  CoordinatorGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: coordinator }
 
   # Tables: spec 01-data-model.md. On-demand billing; names fixed so scripts can find them.
   SheltersTable:
@@ -163,3 +312,8 @@ Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API (set as NEXT_PUBLIC_API_URL in the web app)
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  UserPoolId:
+    Value: !Ref UserPool
+  WebClientId:
+    Description: Cognito app client for the web app (set as NEXT_PUBLIC_COGNITO_CLIENT_ID)
+    Value: !Ref WebClient

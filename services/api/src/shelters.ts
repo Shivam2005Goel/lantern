@@ -3,7 +3,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { heldBeds, shelterStatus, type Hold, type OpenState } from "./lib/status";
 
-interface ShelterItem {
+export interface ShelterItem {
   shelterId: string;
   name: string;
   area: string;
@@ -19,12 +19,13 @@ interface ShelterItem {
   demo?: boolean;
 }
 
-type Send = (cmd: ScanCommand | QueryCommand) => Promise<{ Items?: Record<string, unknown>[]; LastEvaluatedKey?: Record<string, unknown> }>;
+// Any DocumentClient command; tests pass a hand-written fake.
+export type Send = (cmd: { input: object }) => Promise<{ Item?: Record<string, unknown>; Items?: Record<string, unknown>[]; LastEvaluatedKey?: Record<string, unknown> }>;
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 export async function handler(): Promise<APIGatewayProxyResultV2> {
-  const body = await listShelters((cmd) => db.send(cmd as ScanCommand), new Date(), {
+  const body = await listShelters((cmd) => db.send(cmd as never) as ReturnType<Send>, new Date(), {
     shelters: process.env.SHELTERS_TABLE!,
     holds: process.env.HOLDS_TABLE!,
   });
@@ -42,38 +43,42 @@ export async function listShelters(send: Send, now: Date, tables: { shelters: st
 
   const nowIso = now.toISOString();
   // shortcut: one holds query per shelter, fine for ~25 shelters; batch or cache if the network grows to hundreds.
-  const shelters = await Promise.all(
-    items.map(async (s) => {
-      const res = await send(
-        new QueryCommand({
-          TableName: tables.holds,
-          IndexName: "byShelter",
-          KeyConditionExpression: "shelterId = :s AND expiresAt > :now",
-          ExpressionAttributeValues: { ":s": s.shelterId, ":now": nowIso },
-        }),
-      );
-      const held = heldBeds((res.Items ?? []) as unknown as Hold[], now);
-      const { status, availableBeds, ageMinutes } = shelterStatus(s, held, now);
-      return {
-        shelterId: s.shelterId,
-        name: s.name,
-        area: s.area,
-        address: s.address,
-        lat: s.lat,
-        lng: s.lng,
-        serves: s.serves,
-        capacity: s.capacity,
-        status,
-        availableBeds,
-        lastFreeBeds: s.freeBeds,
-        heldBeds: held,
-        updatedAt: s.updatedAt,
-        ageMinutes,
-        caretakerPhone: s.caretakerPhone,
-        demo: s.demo === true,
-      };
-    }),
-  );
+  const shelters = await Promise.all(items.map(async (s) => toView(s, await heldFor(send, tables.holds, s.shelterId, now), now)));
   shelters.sort((a, b) => a.area.localeCompare(b.area));
   return { now: nowIso, shelters };
+}
+
+export async function heldFor(send: Send, holdsTable: string, shelterId: string, now: Date): Promise<number> {
+  const res = await send(
+    new QueryCommand({
+      TableName: holdsTable,
+      IndexName: "byShelter",
+      KeyConditionExpression: "shelterId = :s AND expiresAt > :now",
+      ExpressionAttributeValues: { ":s": shelterId, ":now": now.toISOString() },
+    }),
+  );
+  return heldBeds((res.Items ?? []) as unknown as Hold[], now);
+}
+
+/** The shape every shelter read returns (spec 01). */
+export function toView(s: ShelterItem, held: number, now: Date) {
+  const { status, availableBeds, ageMinutes } = shelterStatus(s, held, now);
+  return {
+    shelterId: s.shelterId,
+    name: s.name,
+    area: s.area,
+    address: s.address,
+    lat: s.lat,
+    lng: s.lng,
+    serves: s.serves,
+    capacity: s.capacity,
+    status,
+    availableBeds,
+    lastFreeBeds: s.freeBeds,
+    heldBeds: held,
+    updatedAt: s.updatedAt,
+    ageMinutes,
+    caretakerPhone: s.caretakerPhone,
+    demo: s.demo === true,
+  };
 }
