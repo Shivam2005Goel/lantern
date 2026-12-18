@@ -1,6 +1,6 @@
 # 06 · Stale and capacity alerts (Phase 7)
 
-Status: approved 18 Dec (all 8 decisions) · Target: Sat 19 Dec 2026
+Status: done 19 Dec (live check 10/10; browser 4/4; scheduled 01:00 IST run alerted a stale shelter and emailed it with no manual step; real-phone check deferred to Phase 12)
 
 ## Goal
 
