@@ -99,7 +99,7 @@ npm run test           # Vitest
 npm run build          # Production build of the web app
 ```
 
-Env vars: copy `.env.example` to `.env.local` (web) and `services/api/.env.example` to `services/api/.env` (local API). Deploy settings live in `samconfig.toml`.
+Env vars: copy `apps/web/.env.example` to `apps/web/.env.local` (web) and `services/api/.env.example` to `services/api/.env` (local API). Deploy settings live in `samconfig.toml`.
 
 ## Build plan
 

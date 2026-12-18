@@ -30,7 +30,6 @@ services/api/
 scripts/                empty for now
 specs/                  this folder
 docs/                   empty for now
-.env.example            web env vars
 ```
 
 ## Health endpoint
@@ -61,7 +60,7 @@ No auth, DynamoDB or other services yet. Those arrive in Phases 2–3.
 
 | File | Var | Value |
 | --- | --- | --- |
-| `.env.example` → `.env.local` | `NEXT_PUBLIC_API_URL` | `ApiUrl` output from deploy |
+| `apps/web/.env.example` → `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | `ApiUrl` output from deploy |
 | `services/api/.env.example` → `.env` | `AWS_REGION` | `ap-south-1` |
 
 Real `.env` files are git-ignored. No secrets exist yet.
@@ -93,7 +92,7 @@ All of these are either named in the stack or needed to build it:
 1. Root `package.json` with workspaces and scripts, `.gitignore`.
 2. `apps/web` scaffold (Next.js + Tailwind + shadcn), dark theme by default.
 3. `services/api` SAM template + health handler + test.
-4. First `sam deploy`, then put `ApiUrl` into `.env.local`.
+4. First `sam deploy`, then put `ApiUrl` into `apps/web/.env.local`.
 5. Home page health check.
 6. Budget alert; push to public GitHub repo.
 
