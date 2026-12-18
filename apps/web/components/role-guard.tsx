@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { LangToggle } from "@/components/lang-toggle";
 import { getMe, NoAccessError, signOut, SignedOutError, type Me, type Role } from "@/lib/api";
 import { useT } from "@/lib/i18n";
+import { clearPending, readPending } from "@/lib/queue";
 
 /** Convenience only: the API enforces roles (spec 02). Sends users to sign-in or to their own role's page. */
 export function RoleGuard({ role, children }: { role: Role; children: (me: Me) => ReactNode }) {
@@ -33,6 +34,11 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
   }, [role, router]);
 
   async function onSignOut() {
+    // Spec 03: an unsent caretaker update is discarded only after asking.
+    if (readPending()) {
+      if (!window.confirm(t.signOutUnsent)) return;
+      clearPending();
+    }
     await signOut();
     router.replace("/sign-in");
   }

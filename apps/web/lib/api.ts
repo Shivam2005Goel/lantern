@@ -26,18 +26,24 @@ export async function apiFetch(path: string, init: { method?: string; body?: str
   throw new SignedOutError();
 }
 
+const ME_KEY = "lantern.me";
 let me: Promise<Me> | null = null;
 
-/** The signed-in user, cached for the session (spec 02). */
+/** The signed-in user, cached for the session (spec 02). Offline, the last copy kept on the phone (spec 03). */
 export function getMe(): Promise<Me> {
   me ??= apiFetch("/me")
     .then(async (res) => {
       if (res.status === 403) throw new NoAccessError();
       if (!res.ok) throw new Error(`/me ${res.status}`);
-      return (await res.json()) as Me;
+      const m = (await res.json()) as Me;
+      localStorage.setItem(ME_KEY, JSON.stringify(m));
+      return m;
     })
     .catch((e) => {
       me = null;
+      if (e instanceof SignedOutError || e instanceof NoAccessError) throw e;
+      const cached = localStorage.getItem(ME_KEY);
+      if (cached) return JSON.parse(cached) as Me;
       throw e;
     });
   return me;
@@ -45,5 +51,6 @@ export function getMe(): Promise<Me> {
 
 export async function signOut() {
   me = null;
+  localStorage.removeItem(ME_KEY);
   await authSignOut();
 }
