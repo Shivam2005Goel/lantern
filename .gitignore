@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.aws-sam/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
