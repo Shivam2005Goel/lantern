@@ -8,7 +8,7 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 | [01-data-model.md](01-data-model.md) | 2 · Data model | done |
 | [02-roles-auth.md](02-roles-auth.md) | 3 · Roles and sign-in | done |
 | [03-caretaker-update.md](03-caretaker-update.md) | 4 · Caretaker update | done |
-| [04-map-and-list.md](04-map-and-list.md) | 5 · Live map and list | draft |
+| [04-map-and-list.md](04-map-and-list.md) | 5 · Live map and list | done |
 | 05-find-bed-and-hold.md | 6 · Nearest bed and hold | planned |
 | 06-alerts-scheduler.md | 7 · Stale and capacity alerts | planned |
 | 07-cold-night-and-route.md | 8 · Cold night and patrol route | planned |

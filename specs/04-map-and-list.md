@@ -1,6 +1,6 @@
 # 04 · Live map and list (Phase 5)
 
-Status: approved 18 Dec · Target: Sat 19 Dec 2026
+Status: done 18 Dec (browser test 18/18 at 360 px on a production build against the live API; real-phone check on mobile data deferred to Phase 12)
 
 ## Goal
 
