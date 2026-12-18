@@ -1,6 +1,6 @@
 # 05 · Find a bed and hold it (Phase 6)
 
-Status: approved 18 Dec (all 8 decisions) · Target: Sat 19 Dec 2026
+Status: done 18 Dec (live API check 17/17, browser test 15/15 at 360 px on a production build; real-phone check deferred to Phase 12)
 
 ## Goal
 

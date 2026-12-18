@@ -60,6 +60,7 @@ History of every count change. Key: `shelterId` (S) + `at` (S, the update time).
 | `byUserId`, `byRole` | `caretaker` or `coordinator` |
 | `clientUpdateId` | Set by the phone, kept for tracing only. Retries are made safe by the "applied only if newer" rule (spec 03), not by this ID |
 | `superseded` | `true` when a newer update had already arrived, so this one was recorded but not applied (spec 03) |
+| `source`, `holdId` | `source: "arrival"` when the count was lowered by a caretaker confirming a hold's arrival (spec 05), with that `holdId`; absent means a normal update |
 | `ttl` | 30 days |
 
 Rule for offline updates (detailed in Phase 4): `at` is the time the caretaker tapped, capped at server time. An update is applied to `shelters` only if `at` is newer than the shelter's `updatedAt`, so a late queued update never overwrites a newer one. It is still written to history.
@@ -216,4 +217,4 @@ These change bed-count or status logic, so per `CLAUDE.md` they needed approval.
 1. **Closed beats Stale.** A shelter marked Closed stays Closed however old its update is, so a shelter shut for the season doesn't trigger a stale alert every night. Everything else goes Stale after 3 h.
 2. **Holds counted at read time, not stored as a counter.** An expired hold frees its bed instantly with no job, and the count can never drift. The cost: creating a hold reads the shelter's active holds first. Two volunteers holding the last bed at the same moment is prevented by the `holdSeq` optimistic lock (Phase 6).
 3. **Late offline updates don't overwrite newer ones.** An update queued on the phone is applied only if it was tapped after the shelter's last update.
-4. **Confirming an arrival (Phase 6, flagged now).** When a caretaker confirms an arrival, should the same tap also lower their `freeBeds` by the group size? It is the caretaker's own action, so the rule that only caretakers change counts still holds. Otherwise the bed shows as free again once the hold leaves `active`, until the caretaker updates the count by hand.
+4. **Confirming an arrival (decided in spec 05: yes, the same tap lowers `freeBeds`).** When a caretaker confirms an arrival, should the same tap also lower their `freeBeds` by the group size? It is the caretaker's own action, so the rule that only caretakers change counts still holds. Otherwise the bed shows as free again once the hold leaves `active`, until the caretaker updates the count by hand.
