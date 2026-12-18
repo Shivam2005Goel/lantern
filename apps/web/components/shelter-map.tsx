@@ -30,11 +30,13 @@ export default function ShelterMap({
   position,
   radiusKm,
   onSelect,
+  route,
 }: {
   shelters: Placed[];
   position: Position | null;
   radiusKm: number | null;
   onSelect: (shelterId: string) => void;
+  route: [number, number][] | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -63,6 +65,8 @@ export default function ShelterMap({
       m.addSource("radius", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#60a5fa", "fill-opacity": 0.08 } });
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#60a5fa", "line-width": 1.5 } });
+      m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({ id: "route-line", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#22d3ee", "line-width": 5 } });
       setReady(true);
     });
     map.current = m;
@@ -129,5 +133,20 @@ export default function ShelterMap({
     }
   }, [position, radiusKm, ready]);
 
-  return <div ref={box} className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border border-border" />;
+  // Spec 05: the route to the held shelter, fitted into view.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    (m.getSource("route") as maplibregl.GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: route?.length ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route } }] : [],
+    });
+    if (route && route.length > 1) {
+      const b = route.reduce((acc, p) => acc.extend(p), new maplibregl.LngLatBounds(route[0], route[0]));
+      m.fitBounds(b, { padding: 48, maxZoom: 16, duration: 0 });
+      box.current?.scrollIntoView({ block: "end" }); // the hold card and filters push the map below the fold on a phone
+    }
+  }, [route, ready]);
+
+  return <div ref={box} data-route-points={route?.length ?? 0} className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border border-border" />;
 }

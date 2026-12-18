@@ -3,11 +3,13 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FindBed, MyHold, type HoldView } from "@/components/find-bed";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { apiFetch, SignedOutError } from "@/lib/api";
 import { formatAgo, useT } from "@/lib/i18n";
 import { arrange, type Filters, type Group, type Placed, type Position, type ShelterView } from "@/lib/nearby";
+import { fetchRoute, type Route, type TravelMode } from "@/lib/route";
 
 // Spec 04: the map (and MapLibre) loads only when its tab is opened, so the list is never kept waiting.
 const ShelterMap = dynamic(() => import("@/components/shelter-map"), { ssr: false });
@@ -30,6 +32,13 @@ interface Snapshot {
   shelters: ShelterView[];
   loadedAt: number;
 }
+interface Mine {
+  active: HoldView | null;
+  last: HoldView | null;
+  serverNow: number;
+  loadedAt: number;
+}
+const SHOW_ENDED_MS = 30 * 60 * 1000;
 type Place = { kind: "gps" } | { kind: "area"; area: string; lat: number; lng: number; demo?: boolean };
 
 function stored<T>(key: string, fallback: T): T {
@@ -46,7 +55,12 @@ export function VolunteerBoard() {
   const [snap, setSnap] = useState<Snapshot | null>(() => stored<Snapshot | null>(DATA_KEY, null));
   const [fromCache, setFromCache] = useState(true);
   const [now, setNow] = useState(() => Date.now());
-  const [tab, setTab] = useState<"list" | "map">("list");
+  const [tab, setTab] = useState<"list" | "map" | "find">("list");
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [holdBusy, setHoldBusy] = useState(false);
+  const [holdError, setHoldError] = useState<string | null>(null);
+  const [route, setRoute] = useState<{ holdId: string; mode: TravelMode; route: Route | null; error: boolean } | null>(null);
   const [filters, setFiltersState] = useState<Filters>(() => stored(FILTERS_KEY, { groups: [], freeOnly: true, radiusKm: 2 }));
   const [place, setPlaceState] = useState<Place>(() => stored<Place>(PLACE_KEY, { kind: "gps" }));
   const [gps, setGps] = useState<{ pos: Position | null; failed: boolean }>({ pos: null, failed: false });
@@ -80,12 +94,24 @@ export function VolunteerBoard() {
     }
   }, [router]);
 
+  const loadMine = useCallback(async () => {
+    try {
+      const res = await apiFetch("/holds/mine");
+      if (!res.ok) return;
+      const body = await res.json();
+      setMine({ active: body.active, last: body.last, serverNow: Date.parse(body.now), loadedAt: Date.now() });
+    } catch {
+      // Offline: keep showing the last known hold.
+    }
+  }, []);
+
   // Refresh every 15 s while visible; at once when the page comes back or the network returns.
   useEffect(() => {
     const tick = () => {
       if (document.visibilityState !== "visible") return;
       setNow(Date.now());
       void load();
+      void loadMine();
     };
     const first = setTimeout(tick, 0);
     const timer = setInterval(tick, REFRESH_MS);
@@ -97,7 +123,7 @@ export function VolunteerBoard() {
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener("online", tick);
     };
-  }, [load]);
+  }, [load, loadMine]);
 
   // GPS, only when chosen. The position stays on the phone (spec 04).
   useEffect(() => {
@@ -124,6 +150,59 @@ export function VolunteerBoard() {
   const areas = useMemo(() => [...new Map((snap?.shelters ?? []).map((s) => [s.area, s])).values()].sort((a, b) => a.area.localeCompare(b.area)), [snap]);
   const all = mapShelters ? [...mapShelters.available, ...mapShelters.stale, ...mapShelters.other] : [];
   const chosen = all.find((s) => s.shelterId === selected);
+
+  // The hold card: the active hold, or the last one for 30 min after it ended (unless dismissed).
+  const serverNow = mine ? mine.serverNow + (now - mine.loadedAt) : now;
+  const ended = mine?.last && serverNow - Date.parse(mine.last.endedAt ?? mine.last.expiresAt) < SHOW_ENDED_MS ? mine.last : null;
+  const shownHold = mine?.active ?? (ended && ended.holdId !== dismissed ? ended : null);
+  const holdShelter = snap?.shelters.find((s) => s.shelterId === shownHold?.shelterId);
+  const minutesLeft = shownHold ? Math.ceil((Date.parse(shownHold.expiresAt) - serverNow) / 60000) : 0;
+  const shownRoute = route && route.holdId === shownHold?.holdId ? route : null;
+
+  async function hold(s: Placed, people: number, group: Group) {
+    setHoldBusy(true);
+    setHoldError(null);
+    try {
+      const res = await apiFetch("/holds", { method: "POST", body: JSON.stringify({ shelterId: s.shelterId, beds: people, groupType: group }) });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 201) {
+        setMine({ active: body.hold, last: mine?.last ?? null, serverNow: Date.parse(body.hold.createdAt), loadedAt: Date.now() });
+        setNow(Date.now());
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else setHoldError(t.holdError[body.error] ?? t.holdError.other);
+    } catch {
+      setHoldError(t.needOnline);
+    } finally {
+      setHoldBusy(false);
+      void load();
+    }
+  }
+
+  async function cancel(h: HoldView) {
+    setHoldBusy(true);
+    try {
+      await apiFetch(`/holds/${h.holdId}/cancel`, { method: "POST" });
+    } catch {
+      setHoldError(t.needOnline);
+    } finally {
+      setHoldBusy(false);
+      setRoute(null);
+      await Promise.all([loadMine(), load()]);
+    }
+  }
+
+  async function showRoute(h: HoldView, mode: TravelMode) {
+    if (!position || !holdShelter) return;
+    setHoldBusy(true);
+    try {
+      setRoute({ holdId: h.holdId, mode, route: await fetchRoute(position, holdShelter, mode), error: false });
+      setTab("map");
+    } catch {
+      setRoute({ holdId: h.holdId, mode, route: null, error: true });
+    } finally {
+      setHoldBusy(false);
+    }
+  }
 
   const toggleGroup = (g: Group) => setFilters({ ...filters, groups: filters.groups.includes(g) ? filters.groups.filter((x) => x !== g) : [...filters.groups, g] });
   const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-base ${on ? "border-foreground bg-foreground text-background" : "border-border"}`;
@@ -169,14 +248,46 @@ export function VolunteerBoard() {
         </div>
       )}
 
+      {shownHold && (
+        <MyHold
+          hold={shownHold}
+          shelter={holdShelter}
+          minutesLeft={minutesLeft}
+          route={shownRoute?.route ?? null}
+          routeError={shownRoute?.error ?? false}
+          mode={shownRoute?.mode ?? "Pedestrian"}
+          busy={holdBusy}
+          onRoute={(m) => void showRoute(shownHold, m)}
+          onCancel={() => void cancel(shownHold)}
+          onDismiss={() => setDismissed(shownHold.holdId)}
+        />
+      )}
+
       {/* Tabs and filters */}
-      <div className="grid grid-cols-2 gap-2" role="tablist">
-        {(["list", "map"] as const).map((x) => (
+      <div className="grid grid-cols-3 gap-2" role="tablist">
+        {(["list", "map", "find"] as const).map((x) => (
           <Button key={x} role="tab" aria-selected={tab === x} variant={tab === x ? "default" : "outline"} className="h-12 text-lg" onClick={() => setTab(x)}>
             {t[x]}
           </Button>
         ))}
       </div>
+      {tab === "find" && snap && (
+        <FindBed
+          shelters={snap.shelters}
+          position={position}
+          elapsedMin={elapsedMin}
+          hasHold={!!mine?.active}
+          busy={holdBusy}
+          error={holdError}
+          onFind={() => {
+            setHoldError(null);
+            if (Date.now() - snap.loadedAt > REFRESH_MS) void load();
+          }}
+          onHold={(s, n, g) => void hold(s, n, g)}
+        />
+      )}
+      {tab !== "find" && (
+      <>
       <div className="flex flex-wrap gap-2">
         {GROUPS.map((g) => (
           <button key={g} type="button" aria-pressed={filters.groups.includes(g)} className={chip(filters.groups.includes(g))} onClick={() => toggleGroup(g)}>
@@ -195,6 +306,8 @@ export function VolunteerBoard() {
           </button>
         ))}
       </div>
+      </>
+      )}
 
       {snap && fromCache && (
         <p className="text-base text-amber-300">
@@ -204,7 +317,7 @@ export function VolunteerBoard() {
       {!snap && <p role="status">{fromCache ? t.loading : t.offline}</p>}
 
       {tab === "map" && mapShelters && (
-        <ShelterMap shelters={all} position={position} radiusKm={filters.radiusKm} onSelect={setSelected} />
+        <ShelterMap shelters={all} position={position} radiusKm={filters.radiusKm} onSelect={setSelected} route={shownRoute?.route?.line ?? null} />
       )}
 
       {tab === "list" && sections && (

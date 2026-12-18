@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { HoldView } from "@/components/find-bed";
 import { Button } from "@/components/ui/button";
 import { apiFetch, SignedOutError, type Me } from "@/lib/api";
 import { StatusChip } from "@/components/status-chip";
@@ -28,12 +29,15 @@ interface Update {
   byRole: string;
   byMe: boolean;
   superseded: boolean;
+  source?: "caretaker" | "arrival";
 }
 
 interface Snapshot {
   shelterId: string;
   shelter: ShelterView;
   updates: Update[];
+  incoming?: HoldView[];
+  serverNow?: number;
   loadedAt: number;
 }
 
@@ -68,6 +72,9 @@ export function CaretakerBoard({ me }: { me: Me }) {
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [rejected, setRejected] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [arriving, setArriving] = useState<string | null>(null);
+  const [arriveError, setArriveError] = useState(false);
+  const seenHolds = useRef<Set<string> | null>(null);
 
   const time = (when: string | number) =>
     new Date(when).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -77,7 +84,7 @@ export function CaretakerBoard({ me }: { me: Me }) {
       const res = await apiFetch(`/shelters/${shelterId}/updates`);
       if (!res.ok) return;
       const body = await res.json();
-      const s: Snapshot = { shelterId, shelter: body.shelter, updates: body.updates, loadedAt: Date.now() };
+      const s: Snapshot = { shelterId, shelter: body.shelter, updates: body.updates, incoming: body.incoming ?? [], serverNow: Date.parse(body.now), loadedAt: Date.now() };
       localStorage.setItem(VIEW_KEY, JSON.stringify(s));
       setSnap(s);
       setFromCache(false);
@@ -122,6 +129,12 @@ export function CaretakerBoard({ me }: { me: Me }) {
   }, [sync, me.userId]);
 
   useEffect(() => {
+    const ids = (snap?.incoming ?? []).map((h) => h.holdId);
+    if (seenHolds.current && ids.some((id) => !seenHolds.current!.has(id))) navigator.vibrate?.(300);
+    if (snap && !fromCache) seenHolds.current = new Set(ids);
+  }, [snap, fromCache]);
+
+  useEffect(() => {
     if (sentAt === null) return;
     const hide = setTimeout(() => setSentAt(null), 3000);
     return () => clearTimeout(hide);
@@ -136,6 +149,21 @@ export function CaretakerBoard({ me }: { me: Me }) {
   const ageMin = shelter.ageMinutes === null ? null : shelter.ageMinutes + Math.max(0, Math.floor((now - snap.loadedAt) / 60000));
   const nudge = !pending && shelter.openState !== "closed" && (ageMin === null || ageMin >= NUDGE_AFTER_MIN);
   const setCount = (n: number) => setDraft({ ...shown, freeBeds: Math.min(shelter.capacity, Math.max(0, n)) });
+
+  async function arrive(h: HoldView) {
+    setArriving(h.holdId);
+    setArriveError(false);
+    try {
+      const res = await apiFetch(`/holds/${h.holdId}/arrive`, { method: "POST" });
+      if (!res.ok && res.status !== 409) setArriveError(true);
+    } catch {
+      setArriveError(true);
+    } finally {
+      setArriving(null);
+      await load();
+    }
+  }
+  const serverNow = (snap.serverNow ?? snap.loadedAt) + (now - snap.loadedAt);
 
   function onSend() {
     const p: Pending = { shelterId, userId: me.userId, ...shown, tappedAt: new Date().toISOString(), clientUpdateId: crypto.randomUUID() };
@@ -156,6 +184,21 @@ export function CaretakerBoard({ me }: { me: Me }) {
         </p>
         {fromCache && <p className="text-base text-amber-300">{t.offlineView(time(snap.loadedAt))}</p>}
       </div>
+
+      {(snap.incoming ?? []).length > 0 && (
+        <section className="flex flex-col gap-2 rounded-lg border-2 border-emerald-500 p-3" data-testid="incoming">
+          <h2 className="text-lg font-semibold">{t.incoming}</h2>
+          {snap.incoming!.map((h) => (
+            <div key={h.holdId} data-hold={h.holdId} className="flex items-center justify-between gap-2">
+              <span className="text-lg">{t.incomingRow(h.beds, t[h.groupType], Math.max(0, Math.ceil((Date.parse(h.expiresAt) - serverNow) / 60000)))}</span>
+              <Button className="h-12 shrink-0 px-4 text-lg" disabled={arriving !== null || fromCache} onClick={() => void arrive(h)}>
+                {t.arrived}
+              </Button>
+            </div>
+          ))}
+          {arriveError && <p role="alert" className="text-base text-amber-300">{t.needOnline}</p>}
+        </section>
+      )}
 
       {nudge && <p className="rounded-lg bg-amber-400 p-3 text-lg font-medium text-black">{t.nudge}</p>}
 
@@ -220,7 +263,7 @@ export function CaretakerBoard({ me }: { me: Me }) {
               <span>
                 {u.freeBeds} · {t[u.openState]}
               </span>
-              <span>{u.superseded ? t.superseded : u.byMe ? t.byYou : u.byRole === "coordinator" ? t.byCoordinator : t.caretaker}</span>
+              <span>{u.superseded ? t.superseded : u.source === "arrival" ? t.byArrival : u.byMe ? t.byYou : u.byRole === "coordinator" ? t.byCoordinator : t.caretaker}</span>
             </li>
           ))}
         </ul>
