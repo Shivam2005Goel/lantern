@@ -7,7 +7,7 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 | [00-setup.md](00-setup.md) | 1 · Setup | done |
 | [01-data-model.md](01-data-model.md) | 2 · Data model | done |
 | [02-roles-auth.md](02-roles-auth.md) | 3 · Roles and sign-in | done |
-| 03-caretaker-update.md | 4 · Caretaker update | planned |
+| [03-caretaker-update.md](03-caretaker-update.md) | 4 · Caretaker update | draft |
 | 04-map-and-list.md | 5 · Live map and list | planned |
 | 05-find-bed-and-hold.md | 6 · Nearest bed and hold | planned |
 | 06-alerts-scheduler.md | 7 · Stale and capacity alerts | planned |
