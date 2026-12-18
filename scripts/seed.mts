@@ -70,6 +70,13 @@ for (const [i, s] of shelters.entries()) {
 }
 console.log(`Seeded ${shelters.length} demo shelters into ${stack}-shelters`);
 
+// Spec 07: public outreach landmarks for patrol routes. Name and position only; nothing about people.
+const hotspots: { hotspotId: string; name: string; lat: number; lng: number }[] = JSON.parse(readFileSync(new URL("./demo-hotspots.json", import.meta.url), "utf8"));
+for (const h of hotspots) {
+  await db.send(new PutCommand({ TableName: `${stack}-hotspots`, Item: { ...h, active: true, demo: true } }));
+}
+console.log(`Seeded ${hotspots.length} demo outreach points into ${stack}-hotspots`);
+
 // --- Demo accounts (spec 02). Uses the AWS CLI, so no Cognito SDK dependency. ---
 const run = promisify(execFile);
 async function aws(...args: string[]) {

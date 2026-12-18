@@ -598,6 +598,133 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${AlertsFunction}
       RetentionInDays: 14
 
+  # Spec 07: cold-night emails to volunteers. Subscribers added by npm run alerts:subscribe -- --volunteers <email>.
+  VolunteerAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ${AWS::StackName}-volunteer-alerts
+      DisplayName: Lantern cold night
+
+  ColdNightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: cold-night.handler
+      MemorySize: 256
+      Timeout: 20
+      Environment:
+        Variables:
+          ALERTS_TABLE: !Ref AlertsTable
+          ALERTS_TOPIC_ARN: !Ref AlertsTopic
+          VOLUNTEER_TOPIC_ARN: !Ref VolunteerAlertsTopic
+          COLD_THRESHOLD_C: "7"
+      Policies:
+        # Read and store tonight's forecast and alert; email the two topics. Open-Meteo is plain HTTPS, no AWS permission.
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt AlertsTable.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: [!Ref AlertsTopic, !Ref VolunteerAlertsTopic]
+      Events:
+        Evening:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0,30 18 * * ? *) # 6 PM, retry 6:30 PM IST
+            ScheduleExpressionTimezone: Asia/Kolkata
+            Description: Cold-night check against the Open-Meteo forecast for Delhi (spec 07)
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - jobs/cold-night.ts
+
+  ColdNightLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ColdNightFunction}
+      RetentionInDays: 14
+
+  TonightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: tonight.handler
+      MemorySize: 256
+      Environment:
+        Variables:
+          ALERTS_TABLE: !Ref AlertsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt AlertsTable.Arn
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /tonight
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/tonight.ts
+
+  TonightLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${TonightFunction}
+      RetentionInDays: 14
+
+  HotspotsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: hotspots.handler
+      MemorySize: 256
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          HOTSPOTS_TABLE: !Ref HotspotsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt HotspotsTable.Arn
+      Events:
+        Http:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hotspots
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/hotspots.ts
+
+  HotspotsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${HotspotsFunction}
+      RetentionInDays: 14
+
   # Map tiles for the browser: spec 04-map-and-list.md. The key is public by nature, so it is restricted
   # to map reads from our own origins. Only tiles are billed (style, sprite and glyph requests are free).
   MapsApiKey:
@@ -608,7 +735,7 @@ Resources:
       NoExpiry: true
       ForceUpdate: true # required to change restrictions on a key used in the last 7 days
       Restrictions:
-        AllowActions: ["geo-maps:GetTile", "geo-maps:GetStaticMap", "geo-routes:CalculateRoutes"] # routes: spec 05
+        AllowActions: ["geo-maps:GetTile", "geo-maps:GetStaticMap", "geo-routes:CalculateRoutes", "geo-routes:OptimizeWaypoints"] # routes: specs 05, 07
         AllowResources:
           - !Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"
           - !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
@@ -685,6 +812,17 @@ Resources:
         - { AttributeName: sightingId, KeyType: HASH }
       TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
 
+  # Spec 07: public outreach landmarks for patrol routes. Name and position only, nothing about people.
+  HotspotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub ${AWS::StackName}-hotspots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: hotspotId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: hotspotId, KeyType: HASH }
+
   AlertsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -710,6 +848,9 @@ Outputs:
   AlertsTopicArn:
     Description: SNS topic for coordinator alert emails (npm run alerts:subscribe -- <email>)
     Value: !Ref AlertsTopic
+  VolunteerTopicArn:
+    Description: SNS topic for volunteer cold-night emails (npm run alerts:subscribe -- --volunteers <email>)
+    Value: !Ref VolunteerAlertsTopic
   MapsApiKeyName:
     Description: Read its value with `aws location describe-key --key-name <this>` (set as NEXT_PUBLIC_LOCATION_API_KEY)
     Value: !Ref MapsApiKey

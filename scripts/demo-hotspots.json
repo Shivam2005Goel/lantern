@@ -1,0 +1,14 @@
+[
+  { "hotspotId": "demo-h01", "name": "Demo outreach point · Old Delhi Railway Station", "lat": 28.661, "lng": 77.2273 },
+  { "hotspotId": "demo-h02", "name": "Demo outreach point · Kashmere Gate ISBT", "lat": 28.6676, "lng": 77.229 },
+  { "hotspotId": "demo-h03", "name": "Demo outreach point · Yamuna Bazaar", "lat": 28.662, "lng": 77.238 },
+  { "hotspotId": "demo-h04", "name": "Demo outreach point · Jama Masjid steps", "lat": 28.6505, "lng": 77.234 },
+  { "hotspotId": "demo-h05", "name": "Demo outreach point · Netaji Subhash Marg", "lat": 28.656, "lng": 77.24 },
+  { "hotspotId": "demo-h06", "name": "Demo outreach point · Chandni Chowk Metro", "lat": 28.6578, "lng": 77.2301 },
+  { "hotspotId": "demo-h07", "name": "Demo outreach point · New Delhi Station, Ajmeri Gate side", "lat": 28.643, "lng": 77.222 },
+  { "hotspotId": "demo-h08", "name": "Demo outreach point · Hanuman Mandir, Connaught Place", "lat": 28.6316, "lng": 77.2174 },
+  { "hotspotId": "demo-h09", "name": "Demo outreach point · Hazrat Nizamuddin Railway Station", "lat": 28.5892, "lng": 77.2537 },
+  { "hotspotId": "demo-h10", "name": "Demo outreach point · Nizamuddin Dargah area", "lat": 28.591, "lng": 77.2419 },
+  { "hotspotId": "demo-h11", "name": "Demo outreach point · Anand Vihar ISBT", "lat": 28.6469, "lng": 77.316 },
+  { "hotspotId": "demo-h12", "name": "Demo outreach point · AIIMS, Ansari Nagar", "lat": 28.5672, "lng": 77.21 }
+]
