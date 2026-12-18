@@ -48,6 +48,29 @@ const strings = {
     more: "एक ज़्यादा",
     status: { beds_free: "खाली हैं", few_left: "कुछ ही बचे", full: "भरा", closed: "बंद", stale: "पुरानी जानकारी" },
     locale: "hi-IN",
+    list: "सूची",
+    map: "नक्शा",
+    men: "पुरुष",
+    women: "महिला",
+    family: "परिवार",
+    freeOnly: "सिर्फ़ खाली",
+    radius: "दायरा",
+    allDelhi: "सब",
+    yourLocation: "आपकी जगह",
+    gps: "मेरी जगह (GPS)",
+    locating: "जगह ढूँढ रहे हैं…",
+    locationFailed: "जगह नहीं मिली। नीचे से इलाका चुनें।",
+    pickArea: "इलाका चुनें",
+    demoLocation: "डेमो जगह: Kashmere Gate",
+    demo: "डेमो",
+    call: "कॉल करें",
+    beds: (n: number) => `${n} बिस्तर`,
+    noRecent: "हाल में अपडेट नहीं — पहले कॉल करें",
+    lastSaid: (n: number, ago: string) => `पिछली बार ${n} कहा, ${ago}`,
+    noneNear: (km: number) => `${km} km में खाली बिस्तर वाला कोई शेल्टर नहीं`,
+    showWider: "5 km दिखाएँ",
+    fullOrClosed: "भरे / बंद",
+    close: "बंद करें",
   },
   en: {
     signInTitle: "Sign in",
@@ -91,6 +114,29 @@ const strings = {
     more: "One more",
     status: { beds_free: "Beds free", few_left: "Few left", full: "Full", closed: "Closed", stale: "Stale" },
     locale: "en-IN",
+    list: "List",
+    map: "Map",
+    men: "Men",
+    women: "Women",
+    family: "Family",
+    freeOnly: "Has free beds",
+    radius: "Radius",
+    allDelhi: "All",
+    yourLocation: "Your location",
+    gps: "My location (GPS)",
+    locating: "Finding your location…",
+    locationFailed: "Location not available. Pick an area below.",
+    pickArea: "Pick an area",
+    demoLocation: "Demo location: Kashmere Gate",
+    demo: "Demo",
+    call: "Call",
+    beds: (n: number) => `${n} beds`,
+    noRecent: "No recent update — call first",
+    lastSaid: (n: number, ago: string) => `last said ${n}, ${ago}`,
+    noneNear: (km: number) => `No shelter with free beds within ${km} km`,
+    showWider: "Show 5 km",
+    fullOrClosed: "Full / Closed",
+    close: "Close",
   },
 } as const;
 
@@ -115,4 +161,12 @@ export function useLang(): Lang {
 
 export function useT() {
   return strings[useLang()];
+}
+
+type Strings = (typeof strings)[Lang];
+
+/** "just now", "12 min ago", "2 h 5 min ago" in the user's language. */
+export function formatAgo(t: Strings, minutes: number | null): string {
+  if (minutes === null) return "";
+  return minutes < 1 ? t.justNow : t.ago(Math.floor(minutes / 60), minutes % 60);
 }

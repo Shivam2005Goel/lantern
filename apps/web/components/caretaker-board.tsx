@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch, SignedOutError, type Me } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { StatusChip } from "@/components/status-chip";
+import { formatAgo, useT } from "@/lib/i18n";
 import { clearPending, flush, isFinal, readPending, setPending, type Pending } from "@/lib/queue";
 
 type OpenState = "open" | "full" | "closed";
-type Status = "beds_free" | "few_left" | "full" | "closed" | "stale";
+import type { Status } from "@/lib/nearby";
 
 interface ShelterView {
   shelterId: string;
@@ -40,13 +41,6 @@ const VIEW_KEY = "lantern.caretaker.view";
 const REFRESH_MS = 15_000;
 const NUDGE_AFTER_MIN = 120;
 const STATES: OpenState[] = ["open", "full", "closed"];
-const CHIP: Record<Status, string> = {
-  beds_free: "bg-emerald-500 text-black",
-  few_left: "bg-amber-400 text-black",
-  full: "bg-red-500 text-white",
-  closed: "bg-zinc-600 text-white",
-  stale: "bg-zinc-700 text-zinc-300",
-};
 
 function cachedView(shelterId: string): Snapshot | null {
   try {
@@ -157,10 +151,8 @@ export function CaretakerBoard({ me }: { me: Me }) {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">{shelter.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-lg">
-          <span className={`rounded-full px-3 py-1 font-semibold ${CHIP[shelter.status]}`}>{t.status[shelter.status]}</span>
-          <span className="text-muted-foreground">
-            {ageMin === null ? "" : ageMin < 1 ? t.justNow : t.ago(Math.floor(ageMin / 60), ageMin % 60)}
-          </span>
+          <StatusChip status={shelter.status} />
+          <span className="text-muted-foreground">{formatAgo(t, ageMin)}</span>
         </p>
         {fromCache && <p className="text-base text-amber-300">{t.offlineView(time(snap.loadedAt))}</p>}
       </div>
