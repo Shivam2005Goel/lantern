@@ -1,6 +1,6 @@
 # 03 · Caretaker update (Phase 4)
 
-Status: draft · Target: Fri 18 Dec 2026
+Status: approved 18 Dec · Target: Fri 18 Dec 2026
 
 ## Goal
 
@@ -121,9 +121,9 @@ The caretaker screen reloads `GET /shelters/{id}/updates` every 15 s while it is
 
 Hold confirmations on this screen (Phase 6), push notifications, the coordinator editing counts from the dashboard (Phase 9, which reuses this component), and the real-phone test on mobile data (Phase 12).
 
-## Decisions needing approval
+## Decisions (approved 18 Dec)
 
-These change bed-count logic or add to the app's offline behaviour, so per `CLAUDE.md` they need your OK:
+These change bed-count logic or add to the app's offline behaviour, so per `CLAUDE.md` they needed approval. All eight were approved on 18 Dec.
 
 1. **Absolute counts, and the queue keeps only the latest unsent update.** Taps made while offline that were later replaced never reach history.
 2. **Update time = tap time, capped at server time; older than 24 hours is refused; an update applies only if newer than the shelter's current one, otherwise it is kept in history as superseded.** This makes retries safe without the `clientUpdateId` duplicate check from spec 01, which I'll update to match.

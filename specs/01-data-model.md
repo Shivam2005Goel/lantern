@@ -58,7 +58,8 @@ History of every count change. Key: `shelterId` (S) + `at` (S, the update time).
 | --- | --- |
 | `freeBeds`, `openState` | Values after the update |
 | `byUserId`, `byRole` | `caretaker` or `coordinator` |
-| `clientUpdateId` | Set by the phone. A retried offline update with the same ID is ignored (Phase 4) |
+| `clientUpdateId` | Set by the phone, kept for tracing only. Retries are made safe by the "applied only if newer" rule (spec 03), not by this ID |
+| `superseded` | `true` when a newer update had already arrived, so this one was recorded but not applied (spec 03) |
 | `ttl` | 30 days |
 
 Rule for offline updates (detailed in Phase 4): `at` is the time the caretaker tapped, capped at server time. An update is applied to `shelters` only if `at` is newer than the shelter's `updatedAt`, so a late queued update never overwrites a newer one. It is still written to history.
