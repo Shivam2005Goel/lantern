@@ -40,7 +40,8 @@ export default function SignInPage() {
         <LangToggle />
       </div>
       <h1 className="text-3xl font-semibold">{t.signInTitle}</h1>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      {/* method="post": if tapped before the page script loads, the browser must never put the password in the URL. */}
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-2 text-lg">
           {t.username}
           <input name="username" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={field} />
