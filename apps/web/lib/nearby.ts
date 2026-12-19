@@ -6,6 +6,7 @@ export interface ShelterView {
   shelterId: string;
   name: string;
   area: string;
+  address?: string;
   lat: number;
   lng: number;
   serves: string[];

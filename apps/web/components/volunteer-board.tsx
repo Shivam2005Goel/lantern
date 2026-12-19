@@ -445,7 +445,7 @@ function ShelterCard({ s }: { s: Placed }) {
         <StatusChip status={s.shown} />
         {hasBeds && <span className="text-lg font-semibold">{t.beds(s.availableBeds ?? 0)}</span>}
       </p>
-      {s.shown === "stale" && <p className="text-base">{t.lastSaid(s.lastFreeBeds, formatAgo(t, s.age))}</p>}
+      {s.shown === "stale" && <p className="text-base">{(s.age === null ? t.noRecent : t.lastSaid(s.lastFreeBeds, formatAgo(t, s.age)))}</p>}
       <p className="text-base text-muted-foreground">
         {s.km.toFixed(1)} km{s.shown !== "stale" && s.age !== null ? ` · ${formatAgo(t, s.age)}` : ""} · {s.serves.map((g) => t[g as Group] ?? g).join(", ")}
       </p>
