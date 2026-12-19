@@ -25,6 +25,8 @@
     "check:alerts": "node --experimental-strip-types scripts/check-alerts.mts",
     "job:coldnight": "node --experimental-strip-types scripts/run-job.mts ColdNightFunction",
     "check:coldnight": "node --experimental-strip-types scripts/check-coldnight.mts",
-    "check:dashboard": "node --experimental-strip-types scripts/check-dashboard.mts"
+    "check:dashboard": "node --experimental-strip-types scripts/check-dashboard.mts",
+    "web:deploy": "node --experimental-strip-types scripts/web-deploy.mts",
+    "check:prod": "node --experimental-strip-types scripts/check-prod.mts"
   }
 }

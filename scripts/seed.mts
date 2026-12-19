@@ -109,6 +109,7 @@ async function upsertUser(u: DemoUser) {
     if (!String((e as { stderr?: string }).stderr ?? e).includes("UsernameExistsException")) throw e;
   }
   await aws("cognito-idp", "admin-set-user-password", ...pool, "--password", password, "--permanent");
+  await aws("cognito-idp", "admin-enable-user", ...pool); // in case it was switched off in the dashboard
   await aws("cognito-idp", "admin-add-user-to-group", ...pool, "--group-name", u.role);
   const got = await aws("cognito-idp", "admin-get-user", ...pool);
   const sub = (got.UserAttributes as { Name: string; Value: string }[]).find((a) => a.Name === "sub")!.Value;

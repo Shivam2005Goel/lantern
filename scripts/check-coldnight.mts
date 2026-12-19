@@ -51,8 +51,10 @@ check("GET /tonight for a volunteer", t1.status === 200 && typeof t1.json.foreca
 try {
   // 2. A labelled test threshold above tonight's low: one cold-night alert, emailed to both topics.
   const test = invoke({ thresholdC: 30 });
-  check("test threshold 30 °C: cold, labelled test", test.cold === true && test.test === true, { minTempC: test.minTempC, alertId: !!test.alertId });
-  check("emailed to coordinators and volunteers", !!test.sent?.coordinators && !!test.sent?.volunteers, test.sent);
+  // One alert per night: a second run of this check on the same night sends nothing.
+  if (test.repeat) console.log("INFO  already alerted tonight by an earlier run, so no new email");
+  check("test threshold 30 °C: cold, labelled test", test.cold === true && (test.test === true || test.repeat === true), { minTempC: test.minTempC, alertId: !!test.alertId });
+  if (!test.repeat) check("emailed to coordinators and volunteers", !!test.sent?.coordinators && !!test.sent?.volunteers, test.sent);
   check("run again: no new alert", invoke({ thresholdC: 30 }).repeat === true);
   for (const [who, tok] of [["volunteer", vol], ["caretaker", care], ["coordinator", coord]] as const) {
     const f = (await get("/tonight", tok)).json.forecast;
