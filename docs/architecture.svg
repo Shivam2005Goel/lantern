@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 690" role="img" aria-labelledby="ti de" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">
+<title id="ti">Project Lantern architecture</title><desc id="de">The browser loads the app from Amplify Hosting, signs in with Cognito and calls Lambda functions through API Gateway. They read and write DynamoDB. EventBridge Scheduler runs three jobs that check the network, expire holds and read the Open-Meteo forecast, and send email through SNS. Maps and routes come straight from Amazon Location. Logs go to CloudWatch.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+<style>.t{font-size:18px;font-weight:700;fill:#0f172a;text-anchor:middle}.s{font-size:14.5px;fill:#334155;text-anchor:middle}.n{font-size:14.5px;fill:#334155}.r{font-size:16px;font-weight:700;fill:#9a3412}.h{font-size:24px;font-weight:700;fill:#0f172a}.l{fill:none;stroke:#475569;stroke-width:2}</style></defs>
+<rect width="1430" height="690" rx="16" fill="#fff"/><text x="30" y="44" class="h">Project Lantern</text>
+<rect x="290" y="64" width="890" height="590" rx="16" fill="#fffdf9" stroke="#f59e0b" stroke-width="2" stroke-dasharray="7 5"/><text x="310" y="92" class="r" >AWS · ap-south-1 (Mumbai) · one SAM stack</text>
+<rect x="30" y="180" width="200" height="220" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/><text x="130" y="207" class="t">Web app (browser)</text><text x="130" y="228" class="s">Caretaker · phone</text><text x="130" y="246" class="s">Volunteer · phone</text><text x="130" y="264" class="s">Coordinator · laptop</text><text x="130" y="282" class="s"></text><text x="130" y="300" class="s">Works offline (PWA)</text><text x="130" y="318" class="s">Refreshes every 15 s</text>
+<rect x="340" y="112" width="220" height="72" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="450" y="139" class="t">Amplify Hosting</text><text x="450" y="160" class="s">static web app, HTTPS</text>
+<rect x="340" y="232" width="220" height="72" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="450" y="259" class="t">Amazon Cognito</text><text x="450" y="280" class="s">sign-in, three groups</text>
+<rect x="340" y="352" width="220" height="90" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="450" y="379" class="t">API Gateway</text><text x="450" y="400" class="s">HTTP API, 21 routes</text><text x="450" y="418" class="s">checks the Cognito token</text>
+<rect x="340" y="542" width="220" height="90" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="450" y="569" class="t">Amazon Location</text><text x="450" y="590" class="s">map tiles, walking routes</text><text x="450" y="608" class="s">patrol-route order</text>
+<rect x="650" y="352" width="200" height="90" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="750" y="379" class="t">AWS Lambda</text><text x="750" y="400" class="s">16 API functions</text><text x="750" y="418" class="s">role checks in each</text>
+<rect x="940" y="352" width="210" height="90" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="1045" y="379" class="t">Amazon DynamoDB</text><text x="1045" y="400" class="s">shelters, updates, holds,</text><text x="1045" y="418" class="s">users, alerts, outreach</text>
+<rect x="650" y="222" width="200" height="72" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="750" y="249" class="t">Amazon CloudWatch</text><text x="750" y="270" class="s">logs from every function</text>
+<rect x="940" y="112" width="210" height="90" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="1045" y="139" class="t">EventBridge Scheduler</text><text x="1045" y="160" class="s">stale + full: every 30 min</text><text x="1045" y="178" class="s">holds: 15 min · cold: 6 PM</text>
+<rect x="940" y="232" width="210" height="72" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="1045" y="259" class="t">AWS Lambda</text><text x="1045" y="280" class="s">3 scheduled jobs</text>
+<rect x="650" y="542" width="200" height="90" rx="10" fill="#fff7ed" stroke="#f59e0b" stroke-width="1.5"/><text x="750" y="569" class="t">Amazon SNS</text><text x="750" y="590" class="s">alert emails to</text><text x="750" y="608" class="s">coordinators, volunteers</text>
+<rect x="1230" y="232" width="170" height="72" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/><text x="1315" y="259" class="t">Open-Meteo</text><text x="1315" y="280" class="s">tonight's forecast low</text>
+<path d="M230 210 C290 200 280 148 336 148" class="l" marker-end="url(#a)"/><text x="276" y="150" class="n" style="text-anchor:end">page</text>
+<path d="M230 268 H336" class="l" marker-end="url(#a)"/><text x="257" y="260" class="n" style="text-anchor:middle">sign in</text>
+<path d="M230 372 C280 372 290 397 336 397" class="l" marker-end="url(#a)"/><text x="256" y="366" class="n" style="text-anchor:middle">data</text>
+<path d="M130 400 V587 H336" class="l" marker-end="url(#a)"/><text x="142" y="470" class="n">maps and routes,</text><text x="142" y="489" class="n">straight from</text><text x="142" y="508" class="n">the browser</text>
+<path d="M450 304 V348" class="l" marker-end="url(#a)"/>
+<path d="M560 397 H646" class="l" marker-end="url(#a)"/>
+<path d="M850 397 H936" class="l" marker-end="url(#a)"/>
+<path d="M750 352 V298" class="l" marker-end="url(#a)"/>
+<path d="M1045 202 V228" class="l" marker-end="url(#a)"/>
+<path d="M1045 304 V348" class="l" marker-end="url(#a)"/>
+<path d="M940 262 H854" class="l" marker-end="url(#a)"/><text x="897" y="254" class="n" style="text-anchor:middle">logs</text>
+<path d="M1150 268 H1226" class="l" marker-end="url(#a)"/>
+<path d="M960 304 C900 345 892 587 854 587" class="l" marker-end="url(#a)"/><text x="908" y="520" class="n">alerts</text>
+</svg>

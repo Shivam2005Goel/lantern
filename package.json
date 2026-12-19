@@ -1,13 +1,14 @@
 {
   "name": "lantern",
   "private": true,
+  "license": "MIT",
   "description": "Live bed board for Delhi's winter night shelters",
   "workspaces": [
     "apps/web",
     "services/api"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.6"
   },
   "scripts": {
     "dev": "npm run dev -w apps/web",
