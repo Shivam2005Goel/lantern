@@ -725,6 +725,208 @@ Resources:
       LogGroupName: !Sub /aws/lambda/${HotspotsFunction}
       RetentionInDays: 14
 
+  # Spec 08: coordinator dashboard. Every function re-checks the caller's users row.
+  ManageSheltersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: manage.sheltersHandler
+      MemorySize: 256
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          SHELTERS_TABLE: !Ref SheltersTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt SheltersTable.Arn
+      Events:
+        Add:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /shelters
+            Method: POST
+        Edit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /shelters/{shelterId}
+            Method: PUT
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/manage.ts
+
+  ManageSheltersLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ManageSheltersFunction}
+      RetentionInDays: 14
+
+  ManageHotspotsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: manage.hotspotsHandler
+      MemorySize: 256
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          HOTSPOTS_TABLE: !Ref HotspotsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt HotspotsTable.Arn
+      Events:
+        Add:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hotspots
+            Method: POST
+        Edit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /hotspots/{hotspotId}
+            Method: PUT
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/manage.ts
+
+  ManageHotspotsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ManageHotspotsFunction}
+      RetentionInDays: 14
+
+  # The only function with Cognito admin rights, on this user pool only.
+  UsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: users.handler
+      MemorySize: 512
+      Timeout: 15
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          USER_POOL_ID: !Ref UserPool
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Scan]
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: [cognito-idp:AdminCreateUser, cognito-idp:AdminSetUserPassword, cognito-idp:AdminAddUserToGroup, cognito-idp:AdminDisableUser, cognito-idp:AdminEnableUser, cognito-idp:AdminUserGlobalSignOut, cognito-idp:AdminDeleteUser]
+              Resource: !GetAtt UserPool.Arn
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users
+            Method: GET
+        Add:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users
+            Method: POST
+        Edit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users/{userId}
+            Method: PUT
+        Password:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users/{userId}/password
+            Method: POST
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/users.ts
+
+  UsersLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${UsersFunction}
+      RetentionInDays: 14
+
+  NightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./
+      Handler: night.handler
+      MemorySize: 512
+      Timeout: 10
+      Environment:
+        Variables:
+          USERS_TABLE: !Ref UsersTable
+          SHELTERS_TABLE: !Ref SheltersTable
+          BED_UPDATES_TABLE: !Ref BedUpdatesTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem]
+              Resource: !GetAtt UsersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Scan]
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: [dynamodb:Query]
+              Resource: !GetAtt BedUpdatesTable.Arn
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /night
+            Method: GET
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2022
+        External: ["@aws-sdk/*"]
+        EntryPoints:
+          - src/night.ts
+
+  NightLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${NightFunction}
+      RetentionInDays: 14
+
   # Map tiles for the browser: spec 04-map-and-list.md. The key is public by nature, so it is restricted
   # to map reads from our own origins. Only tiles are billed (style, sprite and glyph requests are free).
   MapsApiKey:

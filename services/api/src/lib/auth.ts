@@ -45,3 +45,13 @@ export function canWriteShelter(role: Role | null, user: UserRow | undefined, sh
 export function json(statusCode: number, body: unknown) {
   return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
+
+/** The request body as an object, or null if it isn't JSON. */
+export function bodyOf(event: Pick<APIGatewayProxyEventV2WithJWTAuthorizer, "body" | "isBase64Encoded">): Record<string, unknown> | null {
+  try {
+    const body: unknown = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString("utf8") : (event.body ?? ""));
+    return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}

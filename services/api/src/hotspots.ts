@@ -17,6 +17,8 @@ export async function listHotspots(event: Pick<APIGatewayProxyEventV2WithJWTAuth
   const user = sub ? ((await send(new GetCommand({ TableName: tables.users, Key: { userId: sub } }))).Item as UserRow | undefined) : undefined;
   if (!(role === "volunteer" || role === "coordinator") || user?.role !== role) return json(403, { error: "not_allowed" });
   const items = (await send(new ScanCommand({ TableName: tables.hotspots }))).Items ?? [];
-  const hotspots = items.filter((h) => h.active !== false).map((h) => ({ hotspotId: h.hotspotId, name: h.name, lat: h.lat, lng: h.lng, demo: h.demo === true }));
+  const hotspots = items
+    .filter((h) => role === "coordinator" || h.active !== false) // coordinators manage the switched-off ones too (spec 08)
+    .map((h) => ({ hotspotId: h.hotspotId, name: h.name, lat: h.lat, lng: h.lng, active: h.active !== false, demo: h.demo === true }));
   return json(200, { hotspots });
 }

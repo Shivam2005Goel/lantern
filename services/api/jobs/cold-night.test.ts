@@ -130,5 +130,5 @@ test("GET /hotspots: volunteers and coordinators; active only; name and position
   const ev = (role: string) => ({ requestContext: { authorizer: { jwt: { claims: { sub: role, "cognito:groups": `[${role}]` }, scopes: [] } } } as never });
   const tables = { users: "users", hotspots: "hotspots" };
   expect((await listHotspots(ev("caretaker"), send, tables)).statusCode).toBe(403);
-  expect(JSON.parse((await listHotspots(ev("volunteer"), send, tables)).body).hotspots).toEqual([{ hotspotId: "h1", name: "Station", lat: 1, lng: 2, demo: true }]);
+  expect(JSON.parse((await listHotspots(ev("volunteer"), send, tables)).body).hotspots).toEqual([{ hotspotId: "h1", name: "Station", lat: 1, lng: 2, active: true, demo: true }]);
 });
