@@ -7,6 +7,7 @@ profile = "lantern"
 
 [default.build.parameters]
 cached = true
+parallel = true
 
 [default.deploy.parameters]
 capabilities = "CAPABILITY_IAM"
