@@ -1,6 +1,6 @@
 # 12 · Hardening and deployment (Phase 12)
 
-Status: built and live 19 Dec (all 7 decisions approved); waiting for the phone check · Target: Sun 20 Dec 2026
+Status: built and live 19 Dec (all 7 decisions approved); phone check passed · Target: Sun 20 Dec 2026
 
 ## Goal
 
@@ -66,6 +66,8 @@ On an Android phone with Wi-Fi off, about 10 minutes. I'll give you the address 
 5. Sign in as the coordinator and check the totals.
 
 ## Results (19 Dec)
+
+Phone check: done by the developer, who reported that everything works.
 
 Live at **https://main.d252l9bl360cl1.amplifyapp.com**.
 
