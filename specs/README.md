@@ -16,5 +16,5 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 | 09-sightings.md | 10 · Sightings (stretch) | planned |
 | 10-morning-brief.md | 11 · Morning brief (stretch) | planned |
 | 11-privacy.md | all | planned |
-| 12-deploy.md | 12 · Hardening and deployment | planned |
+| [12-deploy.md](12-deploy.md) | 12 · Hardening and deployment | draft |
 | 13-demo-and-submission.md | 13 · Submission | planned |
