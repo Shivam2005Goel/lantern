@@ -1,6 +1,6 @@
 # 08 · Coordinator dashboard (Phase 9)
 
-Status: draft · Target: Sat 19 Dec 2026
+Status: draft · Target: Sat 19 Dec 2026 · Built so far, using existing routes only: totals, shelter list, edit count. The rest waits for the decisions below.
 
 ## Goal
 
