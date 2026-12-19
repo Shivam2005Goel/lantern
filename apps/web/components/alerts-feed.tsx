@@ -17,6 +17,7 @@ const TYPE_STYLE: Record<string, string> = {
   stale: "bg-zinc-600 text-white",
   full_cluster: "bg-red-500 text-white",
   cold_night: "bg-sky-500 text-black",
+  forecast_unavailable: "bg-amber-400 text-black",
   brief: "bg-emerald-500 text-black",
 };
 

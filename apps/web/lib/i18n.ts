@@ -112,7 +112,7 @@ const strings = {
     outreach: "आउटरीच पॉइंट",
     clearPatrol: "रास्ता हटाएँ",
     noAlerts: "आज रात अभी कोई अलर्ट नहीं।",
-    alertType: { stale: "अपडेट नहीं", full_cluster: "इलाका भरा", cold_night: "ठंडी रात", brief: "सुबह का सार" } as Record<string, string>,
+    alertType: { forecast_unavailable: "मौसम की जानकारी नहीं", stale: "अपडेट नहीं", full_cluster: "इलाका भरा", cold_night: "ठंडी रात", brief: "सुबह का सार" } as Record<string, string>,
   },
   en: {
     signInTitle: "Sign in",
@@ -220,7 +220,7 @@ const strings = {
     outreach: "Outreach point",
     clearPatrol: "Clear route",
     noAlerts: "No alerts tonight yet.",
-    alertType: { stale: "Not updating", full_cluster: "Area full", cold_night: "Cold night", brief: "Morning brief" } as Record<string, string>,
+    alertType: { forecast_unavailable: "Forecast unavailable", stale: "Not updating", full_cluster: "Area full", cold_night: "Cold night", brief: "Morning brief" } as Record<string, string>,
   },
 } as const;
 
