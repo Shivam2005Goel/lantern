@@ -1,6 +1,6 @@
 # Project Lantern — write-up
 
-> Work in progress: updated as each phase is finished. Phases 1–9 are done.
+**Live app:** https://main.d252l9bl360cl1.amplifyapp.com · **Code:** https://github.com/Shivam2005Goel/lantern
 
 ## The problem
 
@@ -29,10 +29,26 @@ Everything runs in **ap-south-1 (Mumbai)** and the backend is one AWS SAM stack 
 | Amazon Location Service | Dark map tiles (MapLibre GL), walking and driving routes, and waypoint optimisation for patrol routes, all called from the browser with a restricted API key so volunteer locations never reach our servers |
 | Amazon EventBridge Scheduler | Stale and full-cluster checks every 30 min overnight, expiring holds every 15 min, the 6 PM cold-night check |
 | Amazon SNS | Alert emails to coordinators and cold-night emails to volunteers |
-| Amazon CloudWatch | Logs for every function (14-day retention) and a billing alarm |
+| Amazon CloudWatch | Logs for every function, kept for 14 days |
+| AWS Budgets | Emails us when monthly spend nears our limit |
 | AWS Amplify Hosting | Hosts the web app as static files, over HTTPS |
 
 Outside AWS, the only service is **Open-Meteo** (free, no key), which gives the night's forecast low for Delhi.
+
+![Architecture diagram](docs/architecture.svg)
+
+## What we learned
+
+- **Show the age of data, not only the data.** The hardest question was never "how many beds?" but "how old is that number?". Stale counts are left out everywhere, including search, holds, totals and routes.
+- **Two people will want the last bed.** Holds are DynamoDB transactions, so only one succeeds.
+- **The network will drop.** Testing on the live site found a moment after sending when a quick second tap could be lost, and screens that said "No internet" when the server was only busy. Both are fixed.
+
+## Limits
+
+- The shelters, counts and outreach points are made-up demo data. No real shelter uses Lantern yet.
+- The Hindi wording hasn't been independently reviewed yet, and alert emails are only in English.
+- Our AWS account currently runs at most 10 functions at once. We have asked AWS for more; until then a sudden crowd sees "Busy, trying again" and the app retries.
+- Two planned extras aren't built: reporting a sighting, and an AI-written morning brief.
 
 ## AI tools used
 
@@ -42,4 +58,4 @@ Listed as they are used, per the hackathon rules.
 | --- | --- |
 | **Claude Code** (Anthropic, model Claude Opus 5.5) | Wrote the specs in `specs/`, the application code, tests, SAM template and scripts with the developer, who reviewed and approved each phase's spec before it was built. Ran builds, deploys and the live and browser checks. Commits it made carry a `Co-Authored-By: Claude` line. |
 
-At runtime, **Amazon Bedrock** (Amazon Nova Lite) is planned only for the optional morning brief (Phase 11). It would only narrate figures the code has already computed and checked; it never writes counts or statuses.
+The running app uses no AI.

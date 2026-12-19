@@ -21,11 +21,13 @@ Third-party code, data and assets used by Project Lantern, with their licences.
 | shadcn/ui (CLI and component code copied into `apps/web/components/ui`) | MIT |
 | Base UI (`@base-ui/react`) | MIT |
 | class-variance-authority | Apache-2.0 |
-| clsx | MIT |
+| cn (class-name helper by shadcn) | MIT |
 | Lucide icons (`lucide-react`) | ISC |
 | AWS SDK for JavaScript v3 (`@aws-sdk/*`) | Apache-2.0 |
 | AWS SAM CLI (build and deploy tool) | Apache-2.0 |
+| esbuild | MIT |
 | TypeScript | Apache-2.0 |
+| DefinitelyTyped (`@types/*`) | MIT |
 | Vitest | MIT |
 | ESLint, eslint-config-next | MIT |
 
