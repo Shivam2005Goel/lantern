@@ -1,6 +1,6 @@
 # 12 · Hardening and deployment (Phase 12)
 
-Status: draft · Target: Sun 20 Dec 2026
+Status: built and live 19 Dec (all 7 decisions approved); waiting for the phone check · Target: Sun 20 Dec 2026
 
 ## Goal
 
@@ -32,7 +32,7 @@ Lantern runs on a public HTTPS address. The full flow works from a real phone on
 ## Web hosting
 
 - The Amplify app and its `main` branch go in `template.yaml` (`AWS::Amplify::App`, `AWS::Amplify::Branch`). Address: `https://main.<app-id>.amplifyapp.com`.
-- **Deployed from this computer, not connected to GitHub.** `npm run web:deploy` reads the API address, client ID and map key from AWS, builds, zips `out/` and uploads it with Amplify's `create-deployment` and `start-deployment`. Amplify gets no access to the GitHub account, and no keys are stored anywhere new. Amplify only allows this for static sites, which ours is.
+- **Deployed from this computer, not connected to GitHub.** `npm run web:deploy` reads the API address, client ID and map key from AWS, builds, and uploads the files with Amplify's `create-deployment` and `start-deployment`. Amplify gets no access to the GitHub account, and no keys are stored anywhere new. Amplify only allows this for static sites, which ours is.
 - `/volunteer` and the other pages are rewritten to their `.html` files. `/sw.js` keeps its no-cache header, which moves from `next.config.ts` to the Amplify app.
 - Security headers: HTTPS only, no framing by other sites, no content sniffing, and only the origin sent as referrer (the map key needs that much).
 - API CORS and the map key allow the Amplify address **and** `localhost:3000`, so local development keeps working.
@@ -65,11 +65,22 @@ On an Android phone with Wi-Fi off, about 10 minutes. I'll give you the address 
 4. Tap Patrol route and time it (it took 1.5–5.4 s on the test computer).
 5. Sign in as the coordinator and check the totals.
 
+## Results (19 Dec)
+
+Live at **https://main.d252l9bl360cl1.amplifyapp.com**.
+
+- `check:prod` and all the other live checks pass on Node.js 24, and every browser test passes against the live address.
+- First list on throttled 4G: 1.9 s. Patrol route: 2.1 s.
+- **Lambda limit:** AWS has opened a case; still 10 for now. 30 screens refreshing normally: 360 of 360 requests succeeded. 90 requests in the same instant: 70–80 got "busy", which the app shows and retries.
+- IAM review: the shelter list function could read two whole tables in every way; now only the one scan and one query it uses.
+- Bugs found and fixed: after sending, the caretaker screen briefly went back to the old count, so a quick second tap could be lost; "No internet" was shown when the server was only busy; a caretaker with no connection and no saved data saw "Loading…" forever.
+- An unknown address shows our "not found" page, but with status 200: Amplify gives either our page or the right status, not both.
+
 ## Out of scope
 
 A custom domain, automatic deploys from GitHub, separate test and production stacks, AWS WAF, database backups, and the README, diagram and video (Phase 13).
 
-## Decisions needing approval
+## Decisions (approved 19 Dec)
 
 1. **Amplify Hosting as a static site**, deployed by command and not connected to GitHub.
 2. **Public address:** anyone can open the sign-in page. Nothing else is visible without an account.

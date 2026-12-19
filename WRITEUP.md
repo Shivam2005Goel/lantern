@@ -22,7 +22,7 @@ Everything runs in **ap-south-1 (Mumbai)** and the backend is one AWS SAM stack 
 
 | Service | What it does in Lantern |
 | --- | --- |
-| AWS Lambda (Node.js 20, arm64) | One small function per API route and per scheduled job, each with least-privilege IAM |
+| AWS Lambda (Node.js 24, arm64) | One small function per API route and per scheduled job, each with least-privilege IAM |
 | Amazon API Gateway (HTTP API) | The API, with a Cognito JWT authorizer on every route except `/health` |
 | Amazon Cognito | Sign-in and the `caretaker`, `volunteer` and `coordinator` groups |
 | Amazon DynamoDB | Shelters, bed updates, holds, users, alerts and outreach points; holds use transactions so two volunteers can't take the same last bed |
@@ -30,7 +30,7 @@ Everything runs in **ap-south-1 (Mumbai)** and the backend is one AWS SAM stack 
 | Amazon EventBridge Scheduler | Stale and full-cluster checks every 30 min overnight, expiring holds every 15 min, the 6 PM cold-night check |
 | Amazon SNS | Alert emails to coordinators and cold-night emails to volunteers |
 | Amazon CloudWatch | Logs for every function (14-day retention) and a billing alarm |
-| AWS Amplify Hosting | Hosts the web app (Phase 12) |
+| AWS Amplify Hosting | Hosts the web app as static files, over HTTPS |
 
 Outside AWS, the only service is **Open-Meteo** (free, no key), which gives the night's forecast low for Delhi.
 
