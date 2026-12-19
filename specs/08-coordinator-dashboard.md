@@ -1,6 +1,6 @@
 # 08 · Coordinator dashboard (Phase 9)
 
-Status: draft · Target: Sat 19 Dec 2026 · Built so far, using existing routes only: totals, shelter list, edit count. The rest waits for the decisions below.
+Status: done 19 Dec (all 8 decisions approved 19 Dec; real-phone check deferred to Phase 12) · Target: Sat 19 Dec 2026
 
 ## Goal
 
@@ -38,8 +38,8 @@ Three tabs: **Tonight · Shelters · People and places**. Hindi and English, dar
 
 ### Night chart
 
-- `GET /night` replays tonight's `bedUpdates` at each half hour from 6 PM until now. For each shelter it takes the last applied count at or before that time.
-- A count more than **3 hours old at that moment is left out**, as are Full and Closed shelters' beds. Each point carries `freeBeds` and `reporting` (shelters with a fresh count), so a dip caused by silence isn't mistaken for beds filling up. No gaps are filled in.
+- `GET /night` replays tonight's `bedUpdates` at each half hour from 6 PM until now. Before 6 PM it shows the night just gone. For each shelter it takes the last applied count at or before that time.
+- A count more than **3 hours old at that moment is left out**, as are Full and Closed shelters' beds. Each point carries `freeBeds` and `reporting` (shelters with a fresh count), so a dip caused by silence isn't mistaken for beds filling up. No gaps are filled in: the line breaks when no shelter was reporting.
 - It shows the caretakers' counts. Holds are not subtracted.
 - Drawn as a small inline SVG, with a table for screen readers. **No chart library.** Refreshes every 5 minutes.
 
@@ -95,11 +95,16 @@ Adding an account: create in Cognito, set the password, add to the group, write 
 - **Live (`npm run check:dashboard`):** every management route gives 403 to a volunteer and a caretaker. Create a caretaker, sign in as them, update their shelter, move them, confirm 403 on the old shelter, switch them off, confirm sign-in fails. Test rows are removed afterwards.
 - **Browser (1280 and 360 px):** totals match the API; a caretaker's change appears within 15 s; no sideways scrolling.
 
+## Results (19 Dec)
+
+- `npm run check:dashboard` passes live: all 9 management routes refuse no token (401), volunteers and caretakers (403). A caretaker account was added, used, moved, reset, switched off and on, then removed.
+- Browser test passes at 1280 and 360 px: totals and chart match the API, a change made elsewhere showed in under 15 s, no sideways scrolling on any tab.
+
 ## Out of scope
 
 Deleting shelters or accounts, exports, comparing nights, several coordinators with different areas, a change log beyond bed updates, inviting people by email or SMS, and a coordinator map.
 
-## Decisions needing approval
+## Decisions (approved 19 Dec)
 
 1. **Accounts made in the app**, with the Cognito admin permissions above, on one function and one pool.
 2. **Random password shown once**, passed on by the coordinator. No forced change at first sign-in, because that needs another screen for caretakers.

@@ -44,7 +44,7 @@ Key: `shelterId` (S).
 | `capacity` | N | Total beds |
 | `freeBeds` | N | **The caretaker's count.** Only a caretaker (own shelter) or a coordinator changes it |
 | `openState` | S | `open`, `full` or `closed`, set by caretaker or coordinator |
-| `updatedAt` | S | Time of the last caretaker or coordinator update, including "same count, confirmed" |
+| `updatedAt` | S | Time of the last caretaker or coordinator update, including "same count, confirmed". Missing on a new shelter, which counts as Stale (spec 08) |
 | `updatedBy` | S | userId |
 | `caretakerPhone` | S | Shown to volunteers for "call caretaker" |
 | `holdSeq` | N | Optimistic lock for creating holds (Phase 6) |
@@ -88,7 +88,9 @@ Key: `userId` (S, the Cognito `sub`). Filled in Phase 3.
 
 | Field | Notes |
 | --- | --- |
-| `role` | `caretaker`, `volunteer` or `coordinator` (mirrors the Cognito group) |
+| `username` | The Cognito username |
+| `role` | `caretaker`, `volunteer` or `coordinator` (mirrors the Cognito group), or `disabled` when switched off (spec 08) |
+| `formerRole` | Only while `disabled`: the role to switch back on to |
 | `name`, `phone` | Volunteer phones are returned only to coordinators |
 | `shelterId` | Caretakers only: the one shelter they may update |
 | `lang` | `hi` (default) or `en` |

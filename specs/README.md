@@ -12,7 +12,7 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 | [05-find-bed-and-hold.md](05-find-bed-and-hold.md) | 6 · Nearest bed and hold | done |
 | [06-alerts-scheduler.md](06-alerts-scheduler.md) | 7 · Stale and capacity alerts | done |
 | [07-cold-night-and-route.md](07-cold-night-and-route.md) | 8 · Cold night and patrol route | done |
-| [08-coordinator-dashboard.md](08-coordinator-dashboard.md) | 9 · Coordinator dashboard | draft |
+| [08-coordinator-dashboard.md](08-coordinator-dashboard.md) | 9 · Coordinator dashboard | done |
 | 09-sightings.md | 10 · Sightings (stretch) | planned |
 | 10-morning-brief.md | 11 · Morning brief (stretch) | planned |
 | 11-privacy.md | all | planned |

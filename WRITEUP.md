@@ -1,6 +1,6 @@
 # Project Lantern — write-up
 
-> Work in progress: updated as each phase is finished. Phases 1–8 are done.
+> Work in progress: updated as each phase is finished. Phases 1–9 are done.
 
 ## The problem
 
@@ -12,7 +12,7 @@ A live bed board for winter night shelters, with three roles. Homeless people ne
 
 - **Caretakers** set their free beds in one or two taps on a basic phone, in Hindi or English. Updates queue on the phone when the network drops and show "Not sent yet" until they go through.
 - **Volunteers** see shelters on a map and in a list, each with "updated X min ago". They find the nearest beds for 1–N men, women or a family, hold a bed for 30 minutes, call the caretaker and get a walking route. On a cold night they get a banner, an email and an optimised patrol route past outreach points to shelters with beds.
-- **Coordinators** get an alerts feed and email: shelters that have stopped reporting (Stale after 3 hours) and clusters of full shelters, with no manual step.
+- **Coordinators** see network totals and free beds over the night, correct counts, and manage shelters, accounts and outreach points. They get an alerts feed and email: shelters that have stopped reporting (Stale after 3 hours) and clusters of full shelters, with no manual step.
 
 Principles: a count is only as good as its age (stale counts are greyed out and never shown as available); only caretakers and coordinators change counts; the app is labelled as a coordination tool, not an official system; a one-tap call to 112 comes first in emergencies.
 
