@@ -15,7 +15,7 @@ Target **2:40**; the limit is 3:00. Everything on screen is demo data.
 
 With one phone, film the caretaker on the phone and the volunteer in a narrow browser window.
 
-## The script (about 285 words)
+## The script (about 205 words, so there is time to pause)
 
 | Time | Do | Say |
 | --- | --- | --- |

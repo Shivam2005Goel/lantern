@@ -16,7 +16,14 @@ A judge who has never seen Lantern understands the problem, sees it working on A
 6. The repo opens signed out, and the commit history starts after 8 AM IST on 17 Dec 2026.
 7. The form is submitted by 6 PM IST, and the confirmation is saved.
 
-## Where we stand (checked 19 Dec)
+## Progress (19 Dec)
+
+- Done: README, diagram, licence, write-up, credits and [demo script](../docs/demo-script.md).
+- Clean-clone test passed: signed-out clone, install, lint, 101 tests and build.
+- The caretaker, volunteer and hold steps of the demo script were rehearsed on the live site and work.
+- Left: phone check, video, GitHub description, video links, new demo password, form.
+
+## Where we stood before (checked 19 Dec)
 
 | Item | State |
 | --- | --- |
