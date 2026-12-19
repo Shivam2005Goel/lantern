@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { ColdBanner } from "@/components/cold-banner";
 import { FindBed, MyHold, type HoldView } from "@/components/find-bed";
 import { StatusChip } from "@/components/status-chip";
@@ -63,7 +63,7 @@ export function VolunteerBoard() {
   const [holdBusy, setHoldBusy] = useState(false);
   const [holdError, setHoldError] = useState<string | null>(null);
   const [patrol, setPatrol] = useState<{ plan: Patrol | null; busy: boolean; ms?: number }>({ plan: null, busy: false });
-  const [hotspots, setHotspots] = useState<Hotspot[] | null>(null);
+  const hotspotsReq = useRef<Promise<Hotspot[]> | null>(null);
   const [route, setRoute] = useState<{ holdId: string; mode: TravelMode; route: Route | null; error: boolean } | null>(null);
   const [filters, setFiltersState] = useState<Filters>(() => stored(FILTERS_KEY, { groups: [], freeOnly: true, radiusKm: 2 }));
   const [place, setPlaceState] = useState<Place>(() => stored<Place>(PLACE_KEY, { kind: "gps" }));
@@ -195,23 +195,28 @@ export function VolunteerBoard() {
     }
   }
 
-  // Spec 07: only when tapped. Hotspots are fetched once; the route is planned in the browser.
+  // Outreach points are fetched once, on opening the screen, so a cold Lambda isn't in the tap-to-route time. A failure retries on the tap.
+  function loadHotspots() {
+    hotspotsReq.current ??= apiFetch("/hotspots")
+      .then(async (res) => (res.ok ? ((await res.json()).hotspots as Hotspot[]) : Promise.reject(new Error(String(res.status)))))
+      .catch(() => {
+        hotspotsReq.current = null;
+        return [];
+      });
+    return hotspotsReq.current;
+  }
+  useEffect(() => {
+    void loadHotspots();
+  }, []);
+
+  // Spec 07: only when tapped; the route is planned in the browser.
   async function showPatrol() {
     if (!position || !snap) return;
     setTab("map");
     setPatrol({ plan: null, busy: true });
     const t0 = performance.now();
-    let spots = hotspots;
-    if (!spots) {
-      try {
-        const res = await apiFetch("/hotspots");
-        spots = res.ok ? (await res.json()).hotspots : [];
-      } catch {
-        spots = [];
-      }
-      setHotspots(spots);
-    }
-    const plan = await planPatrol(position, selectStops(position, spots ?? [], snap.shelters, elapsedMin));
+    const spots = await loadHotspots();
+    const plan = await planPatrol(position, selectStops(position, spots, snap.shelters, elapsedMin));
     setRoute(null);
     setPatrol({ plan, busy: false, ms: Math.round(performance.now() - t0) });
   }
