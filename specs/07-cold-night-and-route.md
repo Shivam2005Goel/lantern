@@ -112,7 +112,7 @@ Measured with the AWS CLI, the optimisation call itself takes well under a secon
 ## Results (19 Dec)
 
 - `check:coldnight` 10/10 live. Tonight's real low was 9.5 °C, so not cold. With test threshold 30 °C: one labelled alert and both topics published; a repeat run sent nothing; all three roles saw it; the real forecast was then restored.
-- Browser test at 360 px: banner with Call 112 and the Open-Meteo credit on the volunteer and caretaker screens; 8 stops (5 outreach points, 3 shelters), 7.4 km, optimised. Tap to drawn route took 1.5 s and 1.8 s warm, and 5.4 s on the very first run after deploy (cold Lambdas and first optimise call).
+- Browser test at 360 px: banner with Call 112 and the Open-Meteo credit on the volunteer and caretaker screens; 8 stops (5 outreach points, 3 shelters), 7.4 km, optimised. Tap to drawn route for 8 stops took 1.5–1.8 s in three runs and 4.2 s, 4.5 s and 5.4 s in three others. In the 4.2 s run, request timings show both Amazon Location calls done by 1.9 s; the rest came after the network finished, most likely the map's first draw in headless Chrome (software rendering). Outreach points are now fetched when the screen opens, which takes that request (0.1–0.5 s) out of the wait. **Still to check on a real phone (Phase 12).**
 - Found in testing: without `past_days`, a run after midnight saw only 9 of the 15 night hours and refused to guess, as designed.
 
 ## Out of scope
