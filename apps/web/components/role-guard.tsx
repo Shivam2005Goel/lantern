@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { LangToggle } from "@/components/lang-toggle";
-import { getMe, NoAccessError, signOut, SignedOutError, type Me, type Role } from "@/lib/api";
+import { BUSY_EVENT, getMe, NoAccessError, signOut, SignedOutError, type Me, type Role } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { clearPending, readPending } from "@/lib/queue";
 
@@ -14,6 +14,14 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
   const t = useT();
   const [me, setMe] = useState<Me | null>(null);
   const [problem, setProblem] = useState<"no_access" | "offline" | null>(null);
+
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const on = (e: Event) => setBusy((e as CustomEvent<boolean>).detail);
+    window.addEventListener(BUSY_EVENT, on);
+    return () => window.removeEventListener(BUSY_EVENT, on);
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -57,6 +65,11 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4">
+        {busy && (
+          <p role="status" data-testid="busy" className="rounded-lg border border-amber-400 p-3 text-amber-300">
+            {t.busy}
+          </p>
+        )}
         {me ? children(me) : <p role="status">{problem === "no_access" ? t.noAccess : problem === "offline" ? t.offline : t.loading}</p>}
       </main>
     </div>

@@ -32,7 +32,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
     setNow(Date.now());
     try {
       const res = await apiFetch("/shelters");
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) return; // the busy notice covers it
       setSnap({ shelters: (await res.json()).shelters, at: Date.now() });
       setNow(Date.now());
       setOffline(false);

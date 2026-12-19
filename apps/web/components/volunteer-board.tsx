@@ -56,6 +56,7 @@ export function VolunteerBoard() {
   const router = useRouter();
   const [snap, setSnap] = useState<Snapshot | null>(() => stored<Snapshot | null>(DATA_KEY, null));
   const [fromCache, setFromCache] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [tab, setTab] = useState<"list" | "map" | "find">("list");
   const [mine, setMine] = useState<Mine | null>(null);
@@ -94,7 +95,10 @@ export function VolunteerBoard() {
       setFromCache(false);
     } catch (e) {
       if (e instanceof SignedOutError) router.replace("/sign-in");
-      else setFromCache(true);
+      else {
+        setFromCache(true);
+        setUnreachable(true);
+      }
     }
   }, [router]);
 
@@ -347,7 +351,7 @@ export function VolunteerBoard() {
           {t.offlineView(new Date(snap.loadedAt).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }))}
         </p>
       )}
-      {!snap && <p role="status">{fromCache ? t.loading : t.offline}</p>}
+      {!snap && <p role="status">{unreachable ? t.offline : t.loading}</p>}
 
       {tab === "map" && mapShelters && (
         <>

@@ -32,21 +32,30 @@ export function PeoplePlaces({ shelters }: { shelters: ShelterView[] }) {
   const [secret, setSecret] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const [u, h] = await Promise.all([apiFetch("/users"), apiFetch("/hotspots")]);
-      if (!u.ok || !h.ok) throw new Error();
+      if (!u.ok || !h.ok) return; // the busy notice covers it
       setPeople((await u.json()).users);
       setPlaces((await h.json()).hotspots);
+      setOffline(false);
     } catch {
-      setError(t.offline);
+      setOffline(true);
     }
-  }, [t]);
+  }, []);
+  // Keep trying until it has loaded once; after that, every save reloads it.
+  const loaded = people !== null;
   useEffect(() => {
+    if (loaded) return;
     const first = setTimeout(() => void load(), 0);
-    return () => clearTimeout(first);
-  }, [load]);
+    const timer = setInterval(() => void load(), 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [load, loaded]);
 
   async function send(method: "POST" | "PUT", path: string, body?: object) {
     setBusy(true);
@@ -106,7 +115,7 @@ export function PeoplePlaces({ shelters }: { shelters: ShelterView[] }) {
           {error}
         </p>
       )}
-      {!people && !error && <p role="status">{t.loading}</p>}
+      {(!people || offline) && <p role="status">{offline ? t.offline : t.loading}</p>}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {people && (
           <section className="flex min-w-0 flex-col gap-2">

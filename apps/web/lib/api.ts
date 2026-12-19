@@ -14,12 +14,22 @@ export interface Me {
 export class SignedOutError extends Error {}
 export class NoAccessError extends Error {}
 
-/** Calls the API with the access token; on 401 refreshes once, then treats the user as signed out. */
+export const BUSY_EVENT = "lantern:busy";
+const isBusy = (status: number) => status === 429 || status >= 500;
+
+/** Calls the API with the access token; on 401 refreshes once, then treats the user as signed out. A busy server (spec 12) gets one more try for reads, and a notice on screen. */
 export async function apiFetch(path: string, init: { method?: string; body?: string } = {}) {
   for (const force of [false, true]) {
     const token = await getAccessToken(force);
     if (!token) throw new SignedOutError();
-    const res = await fetch(API + path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+    const send = () => fetch(API + path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+    let res = await send();
+    if (isBusy(res.status) && !init.method) {
+      // Spread out, so many phones don't all come back at once.
+      await new Promise((r) => setTimeout(r, 500 + Math.random() * 1500));
+      res = await send();
+    }
+    window.dispatchEvent(new CustomEvent(BUSY_EVENT, { detail: isBusy(res.status) }));
     if (res.status !== 401) return res;
   }
   clearSession();

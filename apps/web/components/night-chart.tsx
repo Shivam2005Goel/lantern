@@ -29,7 +29,7 @@ export function NightChart() {
       if (document.visibilityState !== "visible") return;
       try {
         const res = await apiFetch("/night");
-        if (!res.ok) throw new Error();
+        if (!res.ok) return; // the busy notice covers it
         setData(await res.json());
         setFailed(false);
       } catch {

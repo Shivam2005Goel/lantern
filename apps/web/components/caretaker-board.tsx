@@ -68,6 +68,7 @@ export function CaretakerBoard({ me }: { me: Me }) {
   const shelterId = me.shelterId ?? "";
   const [snap, setSnap] = useState<Snapshot | null>(() => cachedView(shelterId));
   const [fromCache, setFromCache] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
   const [pending, setPendingState] = useState<Pending | null>(() => pendingFor(me.userId));
   const [draft, setDraft] = useState<{ freeBeds: number; openState: OpenState } | null>(null);
   const [sentAt, setSentAt] = useState<number | null>(null);
@@ -91,7 +92,10 @@ export function CaretakerBoard({ me }: { me: Me }) {
       setFromCache(false);
     } catch (e) {
       if (e instanceof SignedOutError) router.replace("/sign-in");
-      else setFromCache(true);
+      else {
+        setFromCache(true);
+        setUnreachable(true);
+      }
     }
   }, [shelterId, router]);
 
@@ -103,9 +107,15 @@ export function CaretakerBoard({ me }: { me: Me }) {
         body: JSON.stringify({ freeBeds: p.freeBeds, openState: p.openState, tappedAt: p.tappedAt, clientUpdateId: p.clientUpdateId }),
       }),
     );
+    if (res?.ok) {
+      // Show the saved state at once: until the reload below, the old count would come back and the next tap would be judged against it.
+      const { shelter } = await res.clone().json(); // clone: overlapping syncs share one response
+      const at = Date.now();
+      setSnap((old) => old && { ...old, shelter, serverNow: (old.serverNow ?? old.loadedAt) + (at - old.loadedAt), loadedAt: at });
+      setSentAt(at);
+    }
     setPendingState(pendingFor(me.userId));
-    if (res?.ok) setSentAt(Date.now());
-    else if (res && isFinal(res.status)) setRejected(true);
+    if (res && !res.ok && isFinal(res.status)) setRejected(true);
     await load();
   }, [load, me.userId]);
 
@@ -141,7 +151,7 @@ export function CaretakerBoard({ me }: { me: Me }) {
     return () => clearTimeout(hide);
   }, [sentAt]);
 
-  if (!snap) return <p role="status">{fromCache ? t.loading : t.offline}</p>;
+  if (!snap) return <p role="status">{unreachable ? t.offline : t.loading}</p>;
 
   const { shelter } = snap;
   const base = pending ? { freeBeds: pending.freeBeds, openState: pending.openState } : { freeBeds: shelter.lastFreeBeds, openState: shelter.openState };
