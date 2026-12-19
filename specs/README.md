@@ -17,4 +17,4 @@ Feature specs are the source of truth for behaviour. Read the relevant spec befo
 | 10-morning-brief.md | 11 · Morning brief (stretch) | planned |
 | 11-privacy.md | all | planned |
 | [12-deploy.md](12-deploy.md) | 12 · Hardening and deployment | live, phone check left |
-| 13-demo-and-submission.md | 13 · Submission | planned |
+| [13-demo-and-submission.md](13-demo-and-submission.md) | 13 · Submission | draft |
