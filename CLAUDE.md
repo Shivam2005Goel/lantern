@@ -35,7 +35,7 @@ Each shelter shows one of these statuses: **Beds free · Few left (1–3) · Ful
 
 - **Next.js** (App Router) + **TypeScript**, **Tailwind CSS** + **shadcn/ui**: web app for all three roles, installable as a PWA
 - **AWS Amplify Hosting**: hosts the web app
-- **AWS Lambda** (Node.js 20, TypeScript) + **Amazon API Gateway** (HTTP API): backend API
+- **AWS Lambda** (Node.js 24, TypeScript) + **Amazon API Gateway** (HTTP API): backend API
 - **AWS SAM** (SAM CLI): defines and deploys the whole backend as one stack
 - **Amazon DynamoDB**: shelters, bed updates, holds, users, sightings and alerts
 - **Amazon Cognito**: sign-in, with user groups `caretaker`, `volunteer` and `coordinator`
@@ -90,6 +90,7 @@ npm run dev            # Web app (localhost:3000) against the deployed dev API
 npm run api:local      # SAM local API (localhost:3001), needs Docker
 npm run api:build      # sam build
 npm run api:deploy     # sam deploy to stack lantern-dev in ap-south-1
+npm run web:deploy     # Build the web app and publish it to Amplify Hosting
 npm run db:seed        # Load 25 demo shelters, caretakers and volunteers
 npm run job:stale      # Run the stale-data check once (sam local invoke)
 npm run job:coldnight  # Run the cold-night check once

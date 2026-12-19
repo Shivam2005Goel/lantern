@@ -4,7 +4,7 @@ Description: Lantern backend - live bed board for Delhi's winter night shelters
 
 Globals:
   Function:
-    Runtime: nodejs20.x
+    Runtime: nodejs24.x
     Architectures: [arm64]
     MemorySize: 128
     Timeout: 5
@@ -15,9 +15,14 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins:
-          - http://localhost:3000 # Amplify URL added in Phase 12
+          - http://localhost:3000
+          - !Sub https://main.${WebApp.DefaultDomain}
         AllowMethods: [GET, PUT, POST]
         AllowHeaders: [content-type, authorization]
+      # Spec 12: caps what a runaway script can cost. An open screen makes about 0.2 requests a second.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 25
+        ThrottlingBurstLimit: 50
       # Spec 02: every route needs a Cognito access token unless it opts out.
       Auth:
         DefaultAuthorizer: CognitoJwt
@@ -68,10 +73,13 @@ Resources:
           SHELTERS_TABLE: !Ref SheltersTable
           HOLDS_TABLE: !Ref HoldsTable
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref SheltersTable
-        - DynamoDBReadPolicy:
-            TableName: !Ref HoldsTable
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt SheltersTable.Arn
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub ${HoldsTable.Arn}/index/byShelter
       Events:
         Get:
           Type: HttpApi
@@ -861,7 +869,7 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /users/{userId}
             Method: PUT
-        Password:
+        ResetLogin:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
@@ -942,7 +950,46 @@ Resources:
           - !Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"
           - !Sub "arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default"
         AllowReferers:
-          - http://localhost:3000/* # Amplify URL added in Phase 12
+          - http://localhost:3000/*
+          - !Sub https://main.${WebApp.DefaultDomain}/*
+
+  # Spec 12: the web app as static files. Uploaded by npm run web:deploy; not connected to GitHub.
+  WebApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Sub ${AWS::StackName}-web
+      Platform: WEB
+      CustomRules:
+        - { Source: /sign-in, Target: /sign-in.html, Status: "200" }
+        - { Source: /caretaker, Target: /caretaker.html, Status: "200" }
+        - { Source: /volunteer, Target: /volunteer.html, Status: "200" }
+        - { Source: /coordinator, Target: /coordinator.html, Status: "200" }
+        - { Source: "/<*>", Target: /404.html, Status: "404" }
+      # The map key needs the origin as referrer, so strict-origin-when-cross-origin, not no-referrer.
+      CustomHeaders: |
+        customHeaders:
+          - pattern: '**'
+            headers:
+              - key: Strict-Transport-Security
+                value: max-age=31536000
+              - key: X-Frame-Options
+                value: DENY
+              - key: X-Content-Type-Options
+                value: nosniff
+              - key: Referrer-Policy
+                value: strict-origin-when-cross-origin
+          - pattern: '/sw.js'
+            headers:
+              - key: Cache-Control
+                value: no-cache, no-store, must-revalidate
+
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt WebApp.AppId
+      BranchName: main
+      Stage: PRODUCTION
+      EnableAutoBuild: false
 
   # Tables: spec 01-data-model.md. On-demand billing; names fixed so scripts can find them.
   SheltersTable:
@@ -1042,6 +1089,11 @@ Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API (set as NEXT_PUBLIC_API_URL in the web app)
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  WebUrl:
+    Description: The live web app (npm run web:deploy)
+    Value: !Sub https://main.${WebApp.DefaultDomain}
+  WebAppId:
+    Value: !GetAtt WebApp.AppId
   UserPoolId:
     Value: !Ref UserPool
   WebClientId:
