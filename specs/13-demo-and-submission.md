@@ -1,6 +1,6 @@
 # 13 · Demo and submission (Phase 13)
 
-Status: draft · Target: Sun 20 Dec 2026, submitted by **6 PM IST** (deadline: midnight IST)
+Status: approved 19 Dec (all 6 decisions) · Target: Sun 20 Dec 2026, submitted by **6 PM IST** (deadline: midnight IST)
 
 ## Goal
 
@@ -43,7 +43,7 @@ A judge who has never seen Lantern understands the problem, sees it working on A
 
 In this order: one-line summary and a screenshot · live link and video · the problem · what each role does · the diagram · how it's built, with a link to `specs/` · run it locally · **deploy it** · tests and checks · privacy · what it isn't (not an official system, demo data) · credits and licence.
 
-Deploying needs an AWS account, the AWS and SAM command-line tools, Node 22+ and an AWS profile called `lantern`. Then: `npm install`, `npm run api:deploy`, `npm run web:deploy`, `npm run db:seed`. The rules ask for one command for the backend, which is `npm run api:deploy`.
+Deploying needs an AWS account, the AWS and SAM command-line tools, Node 22.6+ and an AWS profile called `lantern`. Then: `npm install`, `npm run api:deploy`, `npm run web:deploy`, `npm run db:seed`. The rules ask for one command for the backend, which is `npm run api:deploy`.
 
 **Clean-clone test:** clone into an empty folder, install, lint, test and build by following only the README. I won't deploy a second copy of the stack.
 
@@ -93,7 +93,7 @@ If time runs short, cut the stretch features, then the video's AWS section to 15
 
 Slides, a landing page, a custom domain, background music, and sightings or the morning brief (Phases 10 and 11) unless you ask for them.
 
-## Decisions needing approval
+## Decisions (approved 19 Dec)
 
 1. **Licence: MIT**, in your name as it appears on the commits. It lets anyone reuse the code with credit.
 2. **Judge logins** for all three roles, only through a private field on the form.
