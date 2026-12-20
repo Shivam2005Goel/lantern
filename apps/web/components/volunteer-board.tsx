@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, List, Map as MapIcon, MapPin, Navigation, Phone, Route as RouteIcon, Search, X } from "lucide-react";
+import { ArrowUpDown, Bookmark, Check, ChevronDown, ExternalLink, List, Map as MapIcon, MapPin, Navigation, Phone, Route as RouteIcon, Search, Share2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
@@ -20,6 +20,7 @@ const ShelterMap = dynamic(() => import("@/components/shelter-map"), { ssr: fals
 const DATA_KEY = "lantern.vol.shelters";
 const FILTERS_KEY = "lantern.vol.filters";
 const PLACE_KEY = "lantern.vol.place";
+const PINS_KEY = "lantern.vol.pins";
 const REFRESH_MS = 15_000;
 const GROUPS: Group[] = ["men", "women", "family"];
 const RADII: (number | null)[] = [2, 5, null];
@@ -72,6 +73,17 @@ export function VolunteerBoard() {
   const [gps, setGps] = useState<{ pos: Position | null; failed: boolean }>({ pos: null, failed: false });
   const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"nearest" | "beds">("nearest");
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [pins, setPins] = useState<string[]>(() => stored<string[]>(PINS_KEY, []));
+
+  // Pins stay on this phone only, like the volunteer's filters and position.
+  const togglePin = (id: string) => {
+    const next = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id];
+    localStorage.setItem(PINS_KEY, JSON.stringify(next));
+    setPins(next);
+  };
 
   const setFilters = (f: Filters) => {
     localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
@@ -160,6 +172,18 @@ export function VolunteerBoard() {
   const all = mapShelters ? [...mapShelters.available, ...mapShelters.stale, ...mapShelters.other] : [];
   const chosen = all.find((s) => s.shelterId === selected);
 
+  // Search, pins and sort only narrow or reorder the spec 04 sections; stale shelters are never moved into "available".
+  const shownSections = useMemo(() => {
+    if (!sections) return null;
+    const q = query.trim().toLowerCase();
+    const keep = (s: Placed) => (!q || `${s.name} ${s.area} ${s.address ?? ""}`.toLowerCase().includes(q)) && (!pinnedOnly || pins.includes(s.shelterId));
+    const available = sections.available.filter(keep);
+    if (sortBy === "beds") available.sort((a, b) => (b.availableBeds ?? 0) - (a.availableBeds ?? 0) || a.km - b.km);
+    return { available, stale: sections.stale.filter(keep), other: sections.other.filter(keep) };
+  }, [sections, query, pinnedOnly, pins, sortBy]);
+  const narrowed = query.trim() !== "" || pinnedOnly;
+  const canQuickHold = !mine?.active && !holdBusy;
+
   // The hold card: the active hold, or the last one for 30 min after it ended (unless dismissed).
   const serverNow = mine ? mine.serverNow + (now - mine.loadedAt) : now;
   const ended = mine?.last && serverNow - Date.parse(mine.last.endedAt ?? mine.last.expiresAt) < SHOW_ENDED_MS ? mine.last : null;
@@ -177,6 +201,7 @@ export function VolunteerBoard() {
       if (res.status === 201) {
         setMine({ active: body.hold, last: mine?.last ?? null, serverNow: Date.parse(body.hold.createdAt), loadedAt: Date.now() });
         setNow(Date.now());
+        setSelected(null);
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else setHoldError(t.holdError[body.error] ?? t.holdError.other);
     } catch {
@@ -186,6 +211,10 @@ export function VolunteerBoard() {
       void load();
     }
   }
+
+  const quickHold = (s: Placed) => {
+    void hold(s, 1, (filters.groups.find((g) => s.serves.includes(g)) ?? s.serves[0]) as Group);
+  };
 
   async function cancel(h: HoldView) {
     setHoldBusy(true);
@@ -406,13 +435,54 @@ export function VolunteerBoard() {
       {/* TAB: LIST */}
       {tab === "list" && (
         <>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.currentTarget.value)}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchPlaceholder}
+                className="h-11 w-full rounded-xl border border-white/12 bg-white/[0.04] pl-10 pr-10 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-amber-400/50 sm:text-base"
+              />
+              {query && (
+                <button type="button" aria-label={t.clearSearch} onClick={() => setQuery("")} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-white/[0.06] hover:text-foreground">
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSortBy(sortBy === "nearest" ? "beds" : "nearest")}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.03] px-3.5 text-sm font-medium text-zinc-200 hover:border-white/25"
+              >
+                <ArrowUpDown className="size-4 text-amber-400" aria-hidden />
+                <span>{sortBy === "nearest" ? t.sortNearest : t.sortMostBeds}</span>
+              </button>
+              {pins.length > 0 && (
+                <button type="button" aria-pressed={pinnedOnly} className={chip(pinnedOnly)} onClick={() => setPinnedOnly(!pinnedOnly)}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Bookmark className="size-3.5" aria-hidden />
+                    {t.savedOnly} ({pins.length})
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
           {filterControls}
-          {sections && (
+          {holdError && (
+            <p role="alert" className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-4 py-2.5 text-sm font-medium text-amber-200">
+              {holdError}
+            </p>
+          )}
+          {shownSections && (
             <div className="flex flex-col gap-5" data-testid="shelter-list">
-              {sections.available.length === 0 && (
+              {shownSections.available.length === 0 && (
                 <div className="lantern-card flex flex-col items-start gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-base font-medium sm:text-lg">{t.noneNear(filters.radiusKm ?? 0)}</p>
-                  {filters.radiusKm === 2 && (
+                  <p className="text-base font-medium sm:text-lg">{narrowed ? t.noSearchMatch : t.noneNear(filters.radiusKm ?? 0)}</p>
+                  {!narrowed && filters.radiusKm === 2 && (
                     <Button className="min-h-11 px-5 text-base" onClick={() => setFilters({ ...filters, radiusKm: 5 })}>
                       {t.showWider}
                     </Button>
@@ -420,31 +490,31 @@ export function VolunteerBoard() {
                 </div>
               )}
 
-              {sections.available.length > 0 && (
+              {shownSections.available.length > 0 && (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {sections.available.map((s) => (
-                    <ShelterCard key={s.shelterId} s={s} />
+                  {shownSections.available.map((s) => (
+                    <ShelterCard key={s.shelterId} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} onQuickHold={canQuickHold ? quickHold : undefined} />
                   ))}
                 </div>
               )}
 
-              {sections.stale.length > 0 && (
+              {shownSections.stale.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t.noRecent}</h2>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {sections.stale.map((s) => (
-                      <ShelterCard key={s.shelterId} s={s} />
+                    {shownSections.stale.map((s) => (
+                      <ShelterCard key={s.shelterId} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} />
                     ))}
                   </div>
                 </section>
               )}
 
-              {sections.other.length > 0 && (
+              {shownSections.other.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t.fullOrClosed}</h2>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {sections.other.map((s) => (
-                      <ShelterCard key={s.shelterId} s={s} />
+                    {shownSections.other.map((s) => (
+                      <ShelterCard key={s.shelterId} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} />
                     ))}
                   </div>
                 </section>
@@ -509,7 +579,7 @@ export function VolunteerBoard() {
                   role="dialog"
                   aria-label={chosen.name}
                 >
-                  <ShelterCard s={chosen} />
+                  <ShelterCard s={chosen} pinned={pins.includes(chosen.shelterId)} onPin={() => togglePin(chosen.shelterId)} onQuickHold={canQuickHold ? quickHold : undefined} />
                   <Button variant="outline" className="min-h-11 gap-1.5 text-base" onClick={() => setSelected(null)}>
                     <X className="size-4" aria-hidden />
                     <span>{t.close}</span>
@@ -555,9 +625,22 @@ export function VolunteerBoard() {
   );
 }
 
-function ShelterCard({ s }: { s: Placed }) {
+function ShelterCard({ s, pinned = false, onPin, onQuickHold }: { s: Placed; pinned?: boolean; onPin?: () => void; onQuickHold?: (s: Placed) => void }) {
   const t = useT();
+  const [copied, setCopied] = useState(false);
   const hasBeds = s.shown === "beds_free" || s.shown === "few_left";
+
+  async function share() {
+    const beds = hasBeds ? t.beds(s.availableBeds ?? 0) : t.status[s.shown];
+    const text = `${s.name} (${s.area}) · ${beds} · ${s.caretakerPhone} · https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`;
+    if (navigator.share) await navigator.share({ title: s.name, text }).catch(() => {});
+    else {
+      await navigator.clipboard?.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }
+  const iconBtn = "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors";
   const dim = !hasBeds;
   const pct = hasBeds && s.capacity > 0 ? Math.min(100, Math.round(((s.availableBeds ?? 0) / s.capacity) * 100)) : 0;
 
@@ -578,7 +661,25 @@ function ShelterCard({ s }: { s: Placed }) {
               {s.km.toFixed(1)} km{s.shown !== "stale" && s.age !== null ? ` · ${formatAgo(t, s.age)}` : ""}
             </p>
           </div>
-          <StatusChip status={s.shown} />
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            <StatusChip status={s.shown} />
+            <div className="flex gap-1.5">
+              {onPin && (
+                <button
+                  type="button"
+                  aria-label={pinned ? t.unpinShelter : t.pinShelter}
+                  aria-pressed={pinned}
+                  onClick={onPin}
+                  className={`${iconBtn} ${pinned ? "border-amber-400/50 bg-amber-400/15 text-amber-300" : "border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground"}`}
+                >
+                  <Bookmark className={`size-4 ${pinned ? "fill-amber-300" : ""}`} aria-hidden />
+                </button>
+              )}
+              <button type="button" aria-label={t.shareInfo} onClick={() => void share()} className={`${iconBtn} border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground`}>
+                {copied ? <Check className="size-4 text-emerald-400" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
+              </button>
+            </div>
+          </div>
         </div>
 
         {hasBeds && (
@@ -608,13 +709,27 @@ function ShelterCard({ s }: { s: Placed }) {
         </div>
       </div>
 
-      <a
-        href={`tel:${s.caretakerPhone}`}
-        className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] text-base font-medium transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/10"
-      >
-        <Phone className="size-4 text-emerald-400" aria-hidden />
-        <span>{t.call}</span>
-      </a>
+      <div className={`grid gap-2 ${hasBeds && onQuickHold ? "grid-cols-[1fr_1fr_auto]" : "grid-cols-[1fr_auto]"}`}>
+        <a
+          href={`tel:${s.caretakerPhone}`}
+          className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] text-base font-medium transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/10"
+        >
+          <Phone className="size-4 text-emerald-400" aria-hidden />
+          <span>{t.call}</span>
+        </a>
+        {hasBeds && onQuickHold && (
+          <Button className="min-h-11 text-sm font-semibold sm:text-base" onClick={() => onQuickHold(s)}>
+            {t.quickHold}
+          </Button>
+        )}
+        <a
+          href={`geo:${s.lat},${s.lng}?q=${s.lat},${s.lng}(${encodeURIComponent(s.name)})`}
+          aria-label={t.directions}
+          className="flex min-h-11 w-12 items-center justify-center rounded-xl border border-white/12 bg-white/[0.04] text-sky-300 transition-colors hover:border-sky-400/40 hover:bg-sky-500/10"
+        >
+          <ExternalLink className="size-4" aria-hidden />
+        </a>
+      </div>
     </article>
   );
 }
