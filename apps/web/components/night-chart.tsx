@@ -64,8 +64,8 @@ export function NightChart() {
           <span>{label}</span>
           <span className="font-semibold">{v ?? "–"}</span>
         </p>
+        <span className="text-xs text-muted-foreground">{max}</span>
         <div className={`relative ${height} border-b border-border`}>
-          <span className="absolute top-0 left-0 text-xs text-muted-foreground">{max}</span>
           <svg viewBox={`0 0 ${SLOTS} 100`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full overflow-visible">
             <line x1={i} x2={i} y1={0} y2={100} className="stroke-zinc-500" strokeWidth={1} vectorEffect="non-scaling-stroke" />
             <path d={path(values, max)} fill="none" className="stroke-sky-400" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

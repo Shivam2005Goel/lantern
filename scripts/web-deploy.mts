@@ -39,12 +39,16 @@ writeFileSync(request, JSON.stringify({ ...target, fileMap: Object.fromEntries([
 const { jobId, fileUploadUrls } = aws("amplify", "create-deployment", "--cli-input-json", `file://${request}`) as { jobId: string; fileUploadUrls: Record<string, string> };
 rmSync(request);
 
-await Promise.all(
-  Object.entries(fileUploadUrls).map(async ([name, url]) => {
-    const res = await fetch(url, { method: "PUT", body: files.get(name)! });
-    if (!res.ok) throw new Error(`upload ${name}: ${res.status}`);
-  }),
-);
+async function upload([name, url]: [string, string], tries = 4): Promise<void> {
+  const res = await fetch(url, { method: "PUT", body: files.get(name)! }).catch((e) => {
+    if (tries <= 1) throw e;
+  });
+  if (!res) return upload([name, url], tries - 1);
+  if (!res.ok) throw new Error(`upload ${name}: ${res.status}`);
+}
+// Six at a time: opening every connection at once times out on a slow network.
+const uploads = Object.entries(fileUploadUrls);
+for (let i = 0; i < uploads.length; i += 6) await Promise.all(uploads.slice(i, i + 6).map((u) => upload(u)));
 const job = ["--app-id", target.appId, "--branch-name", target.branchName, "--job-id", jobId];
 aws("amplify", "start-deployment", ...job);
 let status = "PENDING";
