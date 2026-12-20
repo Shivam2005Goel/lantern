@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, List, Map as MapIcon, MapPin, Navigation, Phone, Route as RouteIcon, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
@@ -240,33 +241,105 @@ export function VolunteerBoard() {
   }
 
   const toggleGroup = (g: Group) => setFilters({ ...filters, groups: filters.groups.includes(g) ? filters.groups.filter((x) => x !== g) : [...filters.groups, g] });
-  const chip = (on: boolean) => `min-h-11 rounded-full border px-4 text-base ${on ? "border-foreground bg-foreground text-background" : "border-border"}`;
+  const chip = (on: boolean) =>
+    `min-h-10 cursor-pointer rounded-full border px-3.5 text-sm font-medium transition-all sm:min-h-11 sm:text-base ${
+      on
+        ? "border-amber-400/60 bg-amber-400 text-black font-semibold shadow-[0_0_16px_-4px_rgba(245,158,11,0.6)]"
+        : "border-white/12 bg-white/[0.03] text-zinc-200 hover:border-white/25 hover:bg-white/[0.07]"
+    }`;
   const needPlace = place.kind === "gps" && !gps.pos;
 
-  return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-      {/* Location */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-base">
-        <span>
-          📍 {t.yourLocation}: {place.kind === "area" ? place.area : gps.pos ? "GPS" : gps.failed ? "—" : t.locating}
-          {place.kind === "area" && place.demo && <span className="ml-2 rounded bg-amber-400 px-2 text-sm font-semibold text-black">{t.demo}</span>}
-        </span>
-        <Button variant="outline" className="min-h-11 text-base" onClick={() => setPicking(!picking)}>
-          {t.pickArea}
-        </Button>
+  const TAB_META = {
+    list: { icon: List, label: t.list },
+    map: { icon: MapIcon, label: t.map },
+    find: { icon: Search, label: t.find },
+  };
+
+  const filterControls = (
+    <div className="lantern-card flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
+      <div className="flex flex-wrap gap-2">
+        {GROUPS.map((g) => (
+          <button key={g} type="button" aria-pressed={filters.groups.includes(g)} className={chip(filters.groups.includes(g))} onClick={() => toggleGroup(g)}>
+            {t[g]}
+          </button>
+        ))}
+        <button type="button" aria-pressed={filters.freeOnly} className={chip(filters.freeOnly)} onClick={() => setFilters({ ...filters, freeOnly: !filters.freeOnly })}>
+          {t.freeOnly}
+        </button>
       </div>
-      {(picking || (needPlace && gps.failed)) && (
-        <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-          {gps.failed && place.kind === "gps" && <p className="text-amber-300">{t.locationFailed}</p>}
-          <Button className="min-h-12 text-base" onClick={() => setPlace({ kind: "area", ...DEMO_PLACE })}>
-            {t.demoLocation}
+      <div className="flex flex-wrap items-center gap-2 text-sm sm:text-base">
+        <span className="font-medium text-muted-foreground">{t.radius}:</span>
+        {RADII.map((r) => (
+          <button key={String(r)} type="button" aria-pressed={filters.radiusKm === r} className={chip(filters.radiusKm === r)} onClick={() => setFilters({ ...filters, radiusKm: r })}>
+            {r === null ? t.allDelhi : `${r} km`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      {/* Top Location & Tab Bar */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="lantern-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 lg:flex-1">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/15 text-sky-300">
+              <MapPin className="size-4.5" aria-hidden />
+            </span>
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:text-base">
+              <span className="text-muted-foreground">{t.yourLocation}:</span>
+              <span className="font-semibold text-white">
+                {place.kind === "area" ? place.area : gps.pos ? "GPS" : gps.failed ? "—" : t.locating}
+              </span>
+              {place.kind === "area" && place.demo && (
+                <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold uppercase text-black">{t.demo}</span>
+              )}
+            </div>
+          </div>
+          <Button variant="outline" className="min-h-10 gap-1.5 px-3.5 text-sm sm:text-base" onClick={() => setPicking(!picking)}>
+            <span>{t.pickArea}</span>
+            <ChevronDown className={`size-4 text-muted-foreground transition-transform ${picking ? "rotate-180" : ""}`} aria-hidden />
           </Button>
-          <Button variant="outline" className="min-h-12 text-base" onClick={() => setPlace({ kind: "gps" })}>
-            {t.gps}
+        </div>
+
+        {/* Mode Tabs */}
+        <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-1.5 backdrop-blur-md lg:w-auto" role="tablist">
+          {(["list", "map", "find"] as const).map((x) => {
+            const { icon: Icon, label } = TAB_META[x];
+            const active = tab === x;
+            return (
+              <Button
+                key={x}
+                role="tab"
+                aria-selected={active}
+                variant={active ? "default" : "ghost"}
+                className={`h-11 gap-2 rounded-xl px-4 text-sm sm:text-base ${active ? "" : "text-muted-foreground hover:text-foreground"}`}
+                onClick={() => setTab(x)}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">{label}</span>
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Location Picker Drawer */}
+      {(picking || (needPlace && gps.failed)) && (
+        <div className="lantern-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:flex-wrap sm:items-center">
+          {gps.failed && place.kind === "gps" && <p className="w-full text-sm font-medium text-amber-300">{t.locationFailed}</p>}
+          <Button className="min-h-11 gap-2 text-sm sm:text-base" onClick={() => setPlace({ kind: "area", ...DEMO_PLACE })}>
+            <MapPin className="size-4" aria-hidden />
+            <span>{t.demoLocation}</span>
+          </Button>
+          <Button variant="outline" className="min-h-11 gap-2 text-sm sm:text-base" onClick={() => setPlace({ kind: "gps" })}>
+            <Navigation className="size-4 text-sky-400" aria-hidden />
+            <span>{t.gps}</span>
           </Button>
           <select
             aria-label={t.pickArea}
-            className="min-h-12 rounded-lg border border-input bg-background px-3 text-base"
+            className="min-h-11 flex-1 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 text-sm outline-none focus:border-amber-400 sm:max-w-xs sm:text-base [&>option]:bg-slate-900 [&>option]:text-white"
             value=""
             onChange={(e) => {
               const a = areas.find((s) => s.area === e.currentTarget.value);
@@ -300,14 +373,20 @@ export function VolunteerBoard() {
         />
       )}
 
-      {/* Tabs and filters */}
-      <div className="grid grid-cols-3 gap-2" role="tablist">
-        {(["list", "map", "find"] as const).map((x) => (
-          <Button key={x} role="tab" aria-selected={tab === x} variant={tab === x ? "default" : "outline"} className="h-12 text-lg" onClick={() => setTab(x)}>
-            {t[x]}
-          </Button>
-        ))}
-      </div>
+      {snap && fromCache && (
+        <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-sm font-medium text-amber-200">
+          {t.offlineView(new Date(snap.loadedAt).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }))}
+        </p>
+      )}
+      {!snap && (
+        <div className="lantern-card rounded-2xl p-6">
+          <p role="status" className="text-base text-muted-foreground">
+            {unreachable ? t.offline : t.loading}
+          </p>
+        </div>
+      )}
+
+      {/* TAB: FIND A BED */}
       {tab === "find" && snap && (
         <FindBed
           shelters={snap.shelters}
@@ -323,112 +402,153 @@ export function VolunteerBoard() {
           onHold={(s, n, g) => void hold(s, n, g)}
         />
       )}
-      {tab !== "find" && (
-      <>
-      <div className="flex flex-wrap gap-2">
-        {GROUPS.map((g) => (
-          <button key={g} type="button" aria-pressed={filters.groups.includes(g)} className={chip(filters.groups.includes(g))} onClick={() => toggleGroup(g)}>
-            {t[g]}
-          </button>
-        ))}
-        <button type="button" aria-pressed={filters.freeOnly} className={chip(filters.freeOnly)} onClick={() => setFilters({ ...filters, freeOnly: !filters.freeOnly })}>
-          {t.freeOnly}
-        </button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-base">
-        <span>{t.radius}:</span>
-        {RADII.map((r) => (
-          <button key={String(r)} type="button" aria-pressed={filters.radiusKm === r} className={chip(filters.radiusKm === r)} onClick={() => setFilters({ ...filters, radiusKm: r })}>
-            {r === null ? t.allDelhi : `${r} km`}
-          </button>
-        ))}
-      </div>
-      </>
-      )}
 
-      {snap && fromCache && (
-        <p className="text-base text-amber-300">
-          {t.offlineView(new Date(snap.loadedAt).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }))}
-        </p>
-      )}
-      {!snap && <p role="status">{unreachable ? t.offline : t.loading}</p>}
-
-      {tab === "map" && mapShelters && (
+      {/* TAB: LIST */}
+      {tab === "list" && (
         <>
-          <Button variant="outline" className="h-12 text-lg" disabled={patrol.busy || !position} onClick={() => void showPatrol()}>
-            🚶 {patrol.busy ? t.loading : t.patrol}
-          </Button>
-          <ShelterMap
-            shelters={all}
-            position={position}
-            radiusKm={filters.radiusKm}
-            onSelect={setSelected}
-            route={patrol.plan?.line ?? shownRoute?.route?.line ?? null}
-            stops={patrol.plan?.stops.map((s, i) => ({ n: i + 1, lat: s.lat, lng: s.lng, kind: s.kind })) ?? null}
-          />
-          {patrol.plan && (
-            <section data-testid="patrol" data-ms={patrol.ms} className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              {patrol.plan.stops.length === 0 ? (
-                <p className="text-lg">{t.noStops}</p>
-              ) : (
-                <>
-                  <p className="text-lg font-semibold" data-testid="patrol-summary">
-                    {t.patrolSummary(patrol.plan.stops.length, patrol.plan.km.toFixed(1), t.duration(patrol.plan.minutes))}
-                  </p>
-                  {patrol.plan.approximate && <p className="text-base text-amber-300">{t.approximate}</p>}
-                  <ol className="flex flex-col divide-y divide-border">
-                    {patrol.plan.stops.map((s, i) => (
-                      <li key={s.id} data-stop={s.kind} className="flex items-center justify-between gap-2 py-2 text-base">
-                        <span>
-                          <span className={`mr-2 inline-flex size-7 items-center justify-center rounded-full font-bold ${s.kind === "hotspot" ? "bg-violet-500 text-white" : "bg-emerald-500 text-black"}`}>{i + 1}</span>
-                          {s.kind === "shelter" ? `${s.name} · ${t.beds(s.shelter?.availableBeds ?? 0)}` : s.name}
-                        </span>
-                        <span className="shrink-0 text-muted-foreground">{s.legKm === null ? "" : `${s.legKm.toFixed(1)} km`}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <Button variant="outline" className="h-11 text-base" onClick={() => setPatrol({ plan: null, busy: false })}>
-                    {t.clearPatrol}
-                  </Button>
-                </>
+          {filterControls}
+          {sections && (
+            <div className="flex flex-col gap-5" data-testid="shelter-list">
+              {sections.available.length === 0 && (
+                <div className="lantern-card flex flex-col items-start gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-base font-medium sm:text-lg">{t.noneNear(filters.radiusKm ?? 0)}</p>
+                  {filters.radiusKm === 2 && (
+                    <Button className="min-h-11 px-5 text-base" onClick={() => setFilters({ ...filters, radiusKm: 5 })}>
+                      {t.showWider}
+                    </Button>
+                  )}
+                </div>
               )}
-            </section>
+
+              {sections.available.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {sections.available.map((s) => (
+                    <ShelterCard key={s.shelterId} s={s} />
+                  ))}
+                </div>
+              )}
+
+              {sections.stale.length > 0 && (
+                <section className="flex flex-col gap-3">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t.noRecent}</h2>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {sections.stale.map((s) => (
+                      <ShelterCard key={s.shelterId} s={s} />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {sections.other.length > 0 && (
+                <section className="flex flex-col gap-3">
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t.fullOrClosed}</h2>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {sections.other.map((s) => (
+                      <ShelterCard key={s.shelterId} s={s} />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
           )}
         </>
       )}
 
-      {tab === "list" && sections && (
-        <div className="flex flex-col gap-3" data-testid="shelter-list">
-          {sections.available.length === 0 && (
-            <div className="flex flex-col gap-2 rounded-lg border border-border p-4">
-              <p className="text-lg">{t.noneNear(filters.radiusKm ?? 0)}</p>
-              {filters.radiusKm === 2 && (
-                <Button className="min-h-12 text-base" onClick={() => setFilters({ ...filters, radiusKm: 5 })}>
-                  {t.showWider}
-                </Button>
+      {/* TAB: MAP */}
+      {tab === "map" && mapShelters && (
+        <div className="flex flex-col gap-4">
+          {filterControls}
+          <div className="grid items-start gap-4 lg:grid-cols-[360px_1fr]">
+            {/* Left Command Rail (Patrol + Selected pin on laptop) */}
+            <div className="flex flex-col gap-3">
+              <Button variant="outline" className="h-12 w-full justify-center gap-2 text-base font-semibold" disabled={patrol.busy || !position} onClick={() => void showPatrol()}>
+                <RouteIcon className="size-4.5 text-amber-400" aria-hidden />
+                <span>{patrol.busy ? t.loading : t.patrol}</span>
+              </Button>
+
+              {patrol.plan && (
+                <section data-testid="patrol" data-ms={patrol.ms} className="lantern-card flex flex-col gap-3 rounded-2xl p-4">
+                  {patrol.plan.stops.length === 0 ? (
+                    <p className="text-base">{t.noStops}</p>
+                  ) : (
+                    <>
+                      <p className="text-base font-bold text-white" data-testid="patrol-summary">
+                        {t.patrolSummary(patrol.plan.stops.length, patrol.plan.km.toFixed(1), t.duration(patrol.plan.minutes))}
+                      </p>
+                      {patrol.plan.approximate && <p className="text-sm text-amber-300">{t.approximate}</p>}
+                      <ol className="flex flex-col divide-y divide-white/[0.07]">
+                        {patrol.plan.stops.map((s, i) => (
+                          <li key={s.id} data-stop={s.kind} className="flex items-center justify-between gap-2 py-2.5 text-sm">
+                            <span className="flex items-center gap-2.5">
+                              <span
+                                className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ${
+                                  s.kind === "hotspot" ? "bg-violet-500 text-white" : "bg-emerald-500 text-black"
+                                }`}
+                              >
+                                {i + 1}
+                              </span>
+                              <span className="font-medium text-zinc-200">
+                                {s.kind === "shelter" ? `${s.name} · ${t.beds(s.shelter?.availableBeds ?? 0)}` : s.name}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-mono text-xs text-muted-foreground">{s.legKm === null ? "" : `${s.legKm.toFixed(1)} km`}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <Button variant="outline" className="h-10 text-sm" onClick={() => setPatrol({ plan: null, busy: false })}>
+                        {t.clearPatrol}
+                      </Button>
+                    </>
+                  )}
+                </section>
+              )}
+
+              {chosen && (
+                <div
+                  className="fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-md flex-col gap-2.5 rounded-t-3xl border border-white/15 bg-[#0b101c]/95 p-4 shadow-2xl backdrop-blur-xl lg:static lg:z-auto lg:max-w-none lg:rounded-2xl"
+                  role="dialog"
+                  aria-label={chosen.name}
+                >
+                  <ShelterCard s={chosen} />
+                  <Button variant="outline" className="min-h-11 gap-1.5 text-base" onClick={() => setSelected(null)}>
+                    <X className="size-4" aria-hidden />
+                    <span>{t.close}</span>
+                  </Button>
+                </div>
               )}
             </div>
-          )}
-          {sections.available.map((s) => (
-            <ShelterCard key={s.shelterId} s={s} />
-          ))}
-          {sections.stale.length > 0 && <h2 className="mt-2 text-base font-semibold text-muted-foreground">{t.noRecent}</h2>}
-          {sections.stale.map((s) => (
-            <ShelterCard key={s.shelterId} s={s} />
-          ))}
-          {sections.other.length > 0 && <h2 className="mt-2 text-base font-semibold text-muted-foreground">{t.fullOrClosed}</h2>}
-          {sections.other.map((s) => (
-            <ShelterCard key={s.shelterId} s={s} />
-          ))}
-        </div>
-      )}
 
-      {chosen && (
-        <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md flex-col gap-2 rounded-t-2xl border border-border bg-background p-4 shadow-2xl" role="dialog" aria-label={chosen.name}>
-          <ShelterCard s={chosen} />
-          <Button variant="outline" className="min-h-12 text-base" onClick={() => setSelected(null)}>
-            {t.close}
-          </Button>
+            {/* Right Interactive Map */}
+            <div className="relative">
+              <ShelterMap
+                shelters={all}
+                position={position}
+                radiusKm={filters.radiusKm}
+                onSelect={setSelected}
+                route={patrol.plan?.line ?? shownRoute?.route?.line ?? null}
+                stops={patrol.plan?.stops.map((s, i) => ({ n: i + 1, lat: s.lat, lng: s.lng, kind: s.kind })) ?? null}
+              />
+              {/* Floating Legend */}
+              <div className="pointer-events-none mt-2 flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#0b101c]/85 px-3.5 py-2 text-xs text-zinc-300 backdrop-blur-md lg:absolute lg:bottom-4 lg:left-4 lg:mt-0">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-emerald-500" />
+                  {t.status.beds_free}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-amber-400" />
+                  {t.status.few_left}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-red-500" />
+                  {t.status.full}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-zinc-600" />
+                  {t.status.stale}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -439,22 +559,61 @@ function ShelterCard({ s }: { s: Placed }) {
   const t = useT();
   const hasBeds = s.shown === "beds_free" || s.shown === "few_left";
   const dim = !hasBeds;
+  const pct = hasBeds && s.capacity > 0 ? Math.min(100, Math.round(((s.availableBeds ?? 0) / s.capacity) * 100)) : 0;
+
   return (
-    <article data-shelter-card={s.shelterId} data-status={s.shown} className={`flex flex-col gap-2 rounded-lg border border-border p-4 ${dim ? "opacity-60" : ""}`}>
-      <h3 className="text-lg font-semibold">
-        {s.name}
-        {s.demo && <span className="ml-2 rounded bg-amber-400 px-2 align-middle text-xs font-semibold text-black">{t.demo}</span>}
-      </h3>
-      <p className="flex flex-wrap items-center gap-2 text-base">
-        <StatusChip status={s.shown} />
-        {hasBeds && <span className="text-lg font-semibold">{t.beds(s.availableBeds ?? 0)}</span>}
-      </p>
-      {s.shown === "stale" && <p className="text-base">{(s.age === null ? t.noRecent : t.lastSaid(s.lastFreeBeds, formatAgo(t, s.age)))}</p>}
-      <p className="text-base text-muted-foreground">
-        {s.km.toFixed(1)} km{s.shown !== "stale" && s.age !== null ? ` · ${formatAgo(t, s.age)}` : ""} · {s.serves.map((g) => t[g as Group] ?? g).join(", ")}
-      </p>
-      <a href={`tel:${s.caretakerPhone}`} className="flex min-h-12 items-center justify-center rounded-lg border border-border text-base font-medium">
-        📞 {t.call}
+    <article
+      data-shelter-card={s.shelterId}
+      data-status={s.shown}
+      className={`lantern-card lantern-card-hover flex flex-col justify-between gap-3 rounded-2xl p-4 ${dim ? "opacity-65" : ""}`}
+    >
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-base font-bold tracking-tight sm:text-lg">
+              {s.name}
+              {s.demo && <span className="ml-2 rounded-md bg-amber-400 px-1.5 py-0.5 align-middle text-[11px] font-bold uppercase text-black">{t.demo}</span>}
+            </h3>
+            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+              {s.km.toFixed(1)} km{s.shown !== "stale" && s.age !== null ? ` · ${formatAgo(t, s.age)}` : ""}
+            </p>
+          </div>
+          <StatusChip status={s.shown} />
+        </div>
+
+        {hasBeds && (
+          <div className="flex flex-col gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.025] p-2.5">
+            <div className="flex items-baseline justify-between">
+              <span className="text-lg font-bold text-emerald-300 tabular-nums">{t.beds(s.availableBeds ?? 0)}</span>
+              <span className="font-mono text-xs text-muted-foreground">/ {s.capacity}</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+              <div className={`h-full rounded-full ${s.shown === "few_left" ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        )}
+
+        {s.shown === "stale" && (
+          <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-sm text-zinc-300">
+            {s.age === null ? t.noRecent : t.lastSaid(s.lastFreeBeds, formatAgo(t, s.age))}
+          </p>
+        )}
+
+        <div className="flex flex-wrap gap-1.5">
+          {s.serves.map((g) => (
+            <span key={g} className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-0.5 text-xs text-muted-foreground">
+              {t[g as Group] ?? g}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <a
+        href={`tel:${s.caretakerPhone}`}
+        className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] text-base font-medium transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/10"
+      >
+        <Phone className="size-4 text-emerald-400" aria-hidden />
+        <span>{t.call}</span>
       </a>
     </article>
   );

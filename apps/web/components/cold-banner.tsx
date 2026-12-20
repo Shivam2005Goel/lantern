@@ -1,5 +1,6 @@
 "use client";
 
+import { Route, ThermometerSnowflake } from "lucide-react";
 import { useEffect, useState } from "react";
 import { EmergencyCall } from "@/components/find-bed";
 import { Button } from "@/components/ui/button";
@@ -36,20 +37,36 @@ export function ColdBanner({ role, onPatrol }: { role: "volunteer" | "caretaker"
   }, []);
   if (!f?.cold) return null;
   return (
-    <section data-testid="cold-banner" className="flex flex-col gap-2 rounded-lg border-2 border-sky-400 bg-sky-950 p-3">
-      <p className="text-lg font-semibold">{t.coldTitle(f.minTempC, f.test)}</p>
-      <p className="text-base">{role === "volunteer" ? t.coldVolunteer : role === "caretaker" ? t.coldCaretaker : t.coldCoordinator}</p>
-      {role === "volunteer" && (
-        <>
-          <EmergencyCall />
-          {onPatrol && (
-            <Button className="h-12 text-lg" onClick={onPatrol}>
-              🚶 {t.patrol}
-            </Button>
-          )}
-        </>
-      )}
-      <p className="text-xs text-muted-foreground">{t.weatherCredit}</p>
+    <section
+      data-testid="cold-banner"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-sky-400/45 bg-gradient-to-br from-sky-950/90 via-cyan-950/75 to-slate-900/95 p-4 shadow-[0_0_32px_-10px_rgba(56,189,248,0.45)] sm:p-5"
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/70 to-transparent" />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-400/15 text-sky-300">
+            <ThermometerSnowflake className="size-6" aria-hidden />
+          </span>
+          <div className="flex flex-col gap-0.5">
+            <p className="text-lg font-bold tracking-tight text-white">{t.coldTitle(f.minTempC, f.test)}</p>
+            <p className="text-sm text-sky-100/85 sm:text-base">
+              {role === "volunteer" ? t.coldVolunteer : role === "caretaker" ? t.coldCaretaker : t.coldCoordinator}
+            </p>
+            <p className="text-xs text-sky-200/60">{t.weatherCredit}</p>
+          </div>
+        </div>
+        {role === "volunteer" && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <EmergencyCall />
+            {onPatrol && (
+              <Button className="h-12 gap-2 bg-sky-400 px-5 text-base font-semibold text-slate-950 hover:bg-sky-300" onClick={onPatrol}>
+                <Route className="size-5" aria-hidden />
+                <span>{t.patrol}</span>
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

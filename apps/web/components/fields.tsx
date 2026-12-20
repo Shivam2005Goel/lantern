@@ -3,12 +3,13 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
-const box = "h-12 w-full rounded-lg border border-border bg-background px-3 text-base";
+const box =
+  "h-12 w-full rounded-xl border border-white/12 bg-white/[0.04] px-3.5 text-base text-foreground outline-none transition-all placeholder:text-muted-foreground/60 focus:border-amber-400/60 focus:bg-white/[0.06] focus:ring-3 focus:ring-amber-400/20";
 
 export function Field({ label, ...props }: { label: string } & ComponentProps<"input">) {
   return (
-    <label className="flex min-w-0 flex-col gap-1">
-      {label}
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-zinc-300">
+      <span>{label}</span>
       <input {...props} className={box} />
     </label>
   );
@@ -16,9 +17,9 @@ export function Field({ label, ...props }: { label: string } & ComponentProps<"i
 
 export function Select({ label, children, ...props }: { label: string; children: ReactNode } & ComponentProps<"select">) {
   return (
-    <label className="flex min-w-0 flex-col gap-1">
-      {label}
-      <select {...props} className={box}>
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-zinc-300">
+      <span>{label}</span>
+      <select {...props} className={`${box} [&>option]:bg-slate-900 [&>option]:text-white`}>
         {children}
       </select>
     </label>

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Lantern",
+  title: "Lantern · Delhi Winter Night Shelters",
   description: "Live bed board for Delhi's winter night shelters",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "dark",
-  themeColor: "#0a0a0a",
+  themeColor: "#060911",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -32,7 +32,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="relative min-h-full flex flex-col overflow-x-hidden bg-background text-foreground">
+        {/* Atmospheric nocturnal beacon backdrop */}
+        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+          <div className="lantern-grid-bg absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_at_top,black_35%,transparent_80%)]" />
+          <div className="absolute -top-40 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[130px]" />
+          <div className="absolute top-1/3 -right-32 h-[360px] w-[360px] rounded-full bg-sky-500/8 blur-[120px]" />
+          <div className="absolute -bottom-32 -left-24 h-[340px] w-[340px] rounded-full bg-emerald-500/7 blur-[120px]" />
+        </div>
         {children}
         <SwRegister />
       </body>

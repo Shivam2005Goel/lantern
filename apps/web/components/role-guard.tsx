@@ -1,12 +1,20 @@
 "use client";
 
+import { Loader2, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { LangToggle } from "@/components/lang-toggle";
+import { LanternLogo } from "@/components/lantern-logo";
+import { Button } from "@/components/ui/button";
 import { BUSY_EVENT, getMe, NoAccessError, signOut, SignedOutError, type Me, type Role } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { clearPending, readPending } from "@/lib/queue";
+
+const ROLE_BADGE: Record<Role, string> = {
+  caretaker: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+  volunteer: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+  coordinator: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+};
 
 /** Convenience only: the API enforces roles (spec 02). Sends users to sign-in or to their own role's page. */
 export function RoleGuard({ role, children }: { role: Role; children: (me: Me) => ReactNode }) {
@@ -14,7 +22,6 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
   const t = useT();
   const [me, setMe] = useState<Me | null>(null);
   const [problem, setProblem] = useState<"no_access" | "offline" | null>(null);
-
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -53,24 +60,58 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between gap-2 border-b border-border p-3">
-        <span className="text-lg font-semibold">Lantern · {t[role]}</span>
-        <div className="flex gap-2">
-          <LangToggle />
-          {(me || problem === "no_access") && (
-            <Button variant="outline" className="min-h-12 px-4 text-base" onClick={onSignOut}>
-              {t.signOut}
-            </Button>
-          )}
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#060911]/80 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <LanternLogo size={34} />
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="text-lg font-bold tracking-tight">Lantern</span>
+              <span className="hidden text-muted-foreground sm:inline" aria-hidden>
+                ·
+              </span>
+              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:text-sm ${ROLE_BADGE[role]}`}>
+                {t[role]}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-medium text-emerald-300 md:inline-flex">
+              <span aria-hidden className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {t.liveSync}
+            </span>
+            <LangToggle />
+            {(me || problem === "no_access") && (
+              <Button variant="outline" className="min-h-11 gap-2 px-3.5 text-sm sm:text-base" onClick={onSignOut}>
+                <LogOut className="size-4 text-muted-foreground" aria-hidden />
+                <span>{t.signOut}</span>
+              </Button>
+            )}
+          </div>
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-4 p-4">
+
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
         {busy && (
-          <p role="status" data-testid="busy" className="rounded-lg border border-amber-400 p-3 text-amber-300">
-            {t.busy}
+          <p
+            role="status"
+            data-testid="busy"
+            className="flex items-center gap-2.5 rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200 backdrop-blur-md"
+          >
+            <Loader2 className="size-4 shrink-0 animate-spin text-amber-400" aria-hidden />
+            <span>{t.busy}</span>
           </p>
         )}
-        {me ? children(me) : <p role="status">{problem === "no_access" ? t.noAccess : problem === "offline" ? t.offline : t.loading}</p>}
+        {me ? (
+          children(me)
+        ) : (
+          <div className="lantern-card mx-auto my-auto flex w-full max-w-md flex-col items-center gap-3 rounded-3xl p-8 text-center">
+            {!problem && <Loader2 className="size-7 animate-spin text-amber-400" aria-hidden />}
+            <p role="status" className="text-base text-muted-foreground">
+              {problem === "no_access" ? t.noAccess : problem === "offline" ? t.offline : t.loading}
+            </p>
+          </div>
+        )}
       </main>
     </div>
   );

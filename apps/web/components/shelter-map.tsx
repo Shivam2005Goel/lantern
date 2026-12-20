@@ -166,5 +166,5 @@ export default function ShelterMap({
     }
   }, [route, ready]);
 
-  return <div ref={box} data-route-points={route?.length ?? 0} className="h-[60vh] min-h-80 w-full overflow-hidden rounded-lg border border-border" />;
+  return <div ref={box} data-route-points={route?.length ?? 0} className="h-[60vh] min-h-80 w-full overflow-hidden rounded-3xl border border-white/12 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.75)] lg:h-[72vh]" />;
 }
