@@ -1,14 +1,65 @@
-# Project Lantern
+<div align="center">
 
-A live bed board for Delhi's winter night shelters. Caretakers update their free beds in one or two taps. Night-patrol volunteers see which shelters near them have a bed right now, hold it and get a route.
+# 🏮 Project Lantern
 
-**Live app:** https://main.d252l9bl360cl1.amplifyapp.com (sign-in needed; ask us for a demo login)
+### A live bed board for Delhi's winter night shelters
 
-| Caretaker (Hindi by default) | Volunteer: map | Volunteer: find a bed |
+**One tap for caretakers. The nearest free bed for volunteers. The whole network at a glance for coordinators.**
+
+[![AWS](https://img.shields.io/badge/Runs%20on-AWS%20ap--south--1-FF9900?logo=amazonwebservices&logoColor=white)](services/api/template.yaml)
+[![Next.js](https://img.shields.io/badge/Next.js-App%20Router-000000?logo=nextdotjs)](apps/web)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](apps/web)
+[![PWA](https://img.shields.io/badge/PWA-works%20offline-5A0FC8)](apps/web/public)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+
+**[Live app](https://main.d252l9bl360cl1.amplifyapp.com)** · **[Try the demo, no sign-in](https://main.d252l9bl360cl1.amplifyapp.com/demo)** · [Architecture](#architecture) · [Deploy your own](#deploy-your-own)
+
+![Sign-in page: how Lantern works in three steps and the AWS services it runs on](docs/screenshots/sign-in.png)
+
+</div>
+
+On the coldest nights, a volunteer who finds someone sleeping outside has to phone caretakers one by one to find a free bed. Lantern shows them which shelters near them have a bed **right now**, holds the bed for 30 minutes and gives them a route there.
+
+## At a glance
+
+| Built for the street, at night | |
+| --- | --- |
+| ⚡ **One-tap updates** | A caretaker changes the free-bed count in one or two taps, in Hindi by default. If the network drops, the update waits on the phone and sends itself later. |
+| 🕒 **Every count shows its age** | Each count says how long ago it was updated. After 3 hours it turns **Stale** and is never offered as a free bed. |
+| 🛏️ **Hold a bed for 30 minutes** | The volunteer holds a bed, calls the caretaker, gets a route, and the caretaker confirms the person arrived. |
+| ❄️ **Cold-night alerts** | A 6 PM check of the Open-Meteo forecast warns volunteers on cold nights and builds a patrol route. |
+| 🔴 **Red-light mode** | One tap turns the screen red, so volunteers outdoors keep their night vision. |
+| 🔒 **Privacy first** | Nothing that identifies a homeless person is stored: no names, photos or ID numbers. |
+
+## Screens
+
+<table>
+<tr>
+<td width="33%"><img src="docs/screenshots/mobile-caretaker.png" alt="Caretaker screen on a phone: big bed count, plus and minus, quick presets, an incoming hold"></td>
+<td width="33%"><img src="docs/screenshots/mobile-volunteer.png" alt="Volunteer screen on a phone: find a bed by group size, top matches, one-tap hold"></td>
+<td width="33%"><img src="docs/screenshots/mobile-red-light.png" alt="The same caretaker screen in red-light mode"></td>
+</tr>
+<tr>
+<td align="center"><b>Caretaker</b>: update beds in one tap</td>
+<td align="center"><b>Volunteer</b>: the nearest bed that fits</td>
+<td align="center"><b>Red-light mode</b>: keeps night vision</td>
+</tr>
+</table>
+
+![Coordinator view: network totals, a live night brief and free beds per shelter](docs/screenshots/demo-coordinator.png)
+
+![Volunteer view on a laptop: find a bed next to the full shelter list](docs/screenshots/demo-volunteer.png)
+
+<details>
+<summary><b>More screenshots from the live app</b></summary>
+
+| Caretaker (Hindi) | Volunteer: map | Volunteer: find a bed |
 | --- | --- | --- |
 | ![Caretaker screen with a large bed count and plus and minus buttons](docs/screenshots/caretaker.png) | ![Map of central Delhi with colour-coded shelters](docs/screenshots/map.png) | ![Nearest shelters with a free bed and a hold button](docs/screenshots/find.png) |
 
 ![Coordinator dashboard with totals, free beds over the night and alerts](docs/screenshots/dashboard.png)
+
+</details>
 
 Everything shown is made-up demo data.
 
