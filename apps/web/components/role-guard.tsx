@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { LangToggle } from "@/components/lang-toggle";
 import { LanternLogo } from "@/components/lantern-logo";
+import { RedLightToggle } from "@/components/red-light-toggle";
 import { Button } from "@/components/ui/button";
 import { BUSY_EVENT, getMe, NoAccessError, signOut, SignedOutError, type Me, type Role } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -98,6 +99,7 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
               <span aria-hidden className={`size-1.5 rounded-full ${online ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
               {online ? t.liveSync : t.offlineBadge}
             </span>
+            <RedLightToggle />
             <LangToggle />
             {(me || problem === "no_access") && (
               <Button variant="outline" className="min-h-11 gap-2 px-3.5 text-sm sm:text-base" onClick={onSignOut}>

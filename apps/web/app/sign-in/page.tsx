@@ -1,16 +1,20 @@
 "use client";
 
-import { Clock, Eye, EyeOff, Lock, Navigation, PhoneCall, Radio, ShieldCheck, Sparkles, User } from "lucide-react";
+import { BedDouble, Eye, EyeOff, HandHeart, Lock, MapPinned, PhoneCall, ShieldCheck, Sparkles, User } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { ApiStatus } from "@/components/api-status";
 import { DemoSandbox } from "@/components/demo-sandbox";
 import { LangToggle } from "@/components/lang-toggle";
 import { LanternLogo } from "@/components/lantern-logo";
+import { RedLightToggle } from "@/components/red-light-toggle";
 import { Button } from "@/components/ui/button";
 import { getMe } from "@/lib/api";
 import { AuthError, signIn } from "@/lib/auth";
 import { useT } from "@/lib/i18n";
+
+// Every backend part of Lantern, as defined in services/api/template.yaml.
+const AWS_PARTS = ["Lambda", "API Gateway", "DynamoDB", "Cognito", "Location Service", "EventBridge Scheduler", "SNS", "Amplify", "CloudWatch"];
 
 const field =
   "h-13 w-full rounded-xl border border-white/12 bg-white/[0.04] pl-11 pr-4 text-base text-foreground outline-none transition-all placeholder:text-muted-foreground/50 focus:border-amber-400/60 focus:bg-white/[0.06] focus:ring-3 focus:ring-amber-400/20";
@@ -43,18 +47,19 @@ export default function SignInPage() {
     }
   }
 
-  const features = [
-    { icon: Radio, title: t.featureLiveTitle, desc: t.featureLiveDesc, tone: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
-    { icon: Clock, title: t.featureHoldTitle, desc: t.featureHoldDesc, tone: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
-    { icon: Navigation, title: t.featurePatrolTitle, desc: t.featurePatrolDesc, tone: "text-sky-400 bg-sky-500/10 border-sky-500/20" },
+  const steps = [
+    { icon: BedDouble, title: t.step1Title, desc: t.step1Desc, tone: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30" },
+    { icon: MapPinned, title: t.step2Title, desc: t.step2Desc, tone: "text-sky-300 bg-sky-500/15 border-sky-500/30" },
+    { icon: HandHeart, title: t.step3Title, desc: t.step3Desc, tone: "text-amber-300 bg-amber-500/15 border-amber-500/30" },
   ];
+  const rise = (i: number) => ({ "--i": i }) as CSSProperties;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-6 sm:px-6 lg:py-10">
       <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
         {/* Laptop Hero Showcase */}
         <section className="hidden flex-col gap-7 lg:flex">
-          <div className="flex items-center gap-3">
+          <div style={rise(0)} className="lantern-rise flex items-center gap-3">
             <LanternLogo size={46} />
             <div className="flex flex-col">
               <span className="text-2xl font-bold tracking-tight text-foreground">Lantern</span>
@@ -62,8 +67,8 @@ export default function SignInPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
-            <h1 className="text-4xl font-bold leading-[1.12] tracking-tight text-white xl:text-5xl">
+          <div style={rise(1)} className="lantern-rise flex flex-col gap-4">
+            <h1 className="bg-gradient-to-br from-white via-white to-amber-200 bg-clip-text text-4xl font-bold leading-[1.12] tracking-tight text-transparent xl:text-5xl">
               {t.heroTagline}
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -71,21 +76,42 @@ export default function SignInPage() {
             </p>
           </div>
 
-          <div className="grid gap-3">
-            {features.map(({ icon: Icon, title, desc, tone }) => (
-              <div key={title} className="lantern-card flex items-center gap-4 rounded-2xl p-4">
-                <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl border ${tone}`}>
-                  <Icon className="size-5" aria-hidden />
+          <section aria-labelledby="how" style={rise(2)} className="lantern-rise lantern-card relative rounded-2xl p-5">
+            <h2 id="how" className="mb-4 text-xs font-semibold uppercase text-muted-foreground">
+              {t.howItWorks}
+            </h2>
+            <ol className="relative flex flex-col gap-5">
+              {/* The line joining the steps, with a glow that travels down it. */}
+              <span aria-hidden className="absolute bottom-5 left-[21px] top-5 w-px bg-gradient-to-b from-emerald-400/50 via-sky-400/50 to-amber-400/50">
+                <span className="lantern-travel absolute -left-[3px] size-[7px] rounded-full bg-white shadow-[0_0_12px_3px_rgba(251,191,36,0.8)]" />
+              </span>
+              {steps.map(({ icon: Icon, title, desc, tone }, i) => (
+                <li key={title} style={rise(3 + i)} className="lantern-rise relative flex items-start gap-4">
+                  <span className={`relative flex size-11 shrink-0 items-center justify-center rounded-xl border bg-[#0b101c] ${tone}`}>
+                    <Icon className="size-5" aria-hidden />
+                    <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-zinc-900 font-mono text-[10px] font-bold text-zinc-300 ring-1 ring-white/15">{i + 1}</span>
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="font-semibold text-foreground">{title}</p>
+                    <p className="text-sm text-muted-foreground">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <div style={rise(6)} className="lantern-rise flex flex-col gap-2.5">
+            <p className="text-xs font-semibold uppercase text-amber-400/80">{t.builtOnAws}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {AWS_PARTS.map((name) => (
+                <span key={name} className="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[11px] text-zinc-300 transition-colors hover:border-amber-400/40 hover:text-amber-200">
+                  {name}
                 </span>
-                <div className="min-w-0">
-                  <p className="font-semibold text-foreground">{title}</p>
-                  <p className="text-sm text-muted-foreground">{desc}</p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div style={rise(7)} className="lantern-rise flex flex-wrap items-center gap-3 pt-1">
             {[t.caretaker, t.volunteer, t.coordinator].map((roleLabel) => (
               <span key={roleLabel} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-zinc-300">
                 {roleLabel}
@@ -99,7 +125,7 @@ export default function SignInPage() {
         </section>
 
         {/* Sign-in Card (primary focus on both laptop right column and mobile) */}
-        <section className="lantern-card relative mx-auto flex w-full max-w-md flex-col gap-6 overflow-hidden rounded-3xl p-6 sm:p-8">
+        <section className="lantern-card lantern-rise relative mx-auto flex w-full max-w-md flex-col gap-6 overflow-hidden rounded-3xl p-6 sm:p-8">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/60 to-transparent" />
 
           <div className="flex items-center justify-between gap-2">
@@ -111,7 +137,10 @@ export default function SignInPage() {
               <span className="size-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]" aria-hidden />
               <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">ap-south-1</span>
             </div>
-            <LangToggle />
+            <div className="flex items-center gap-2">
+              <RedLightToggle />
+              <LangToggle />
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
