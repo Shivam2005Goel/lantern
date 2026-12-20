@@ -205,8 +205,92 @@
   transform-origin: center bottom;
 }
 
+/* Entrance: set --i on siblings for a stagger. */
+@keyframes lantern-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+/* backwards fill: once done, the element's own opacity and hover transform apply again. */
+.lantern-rise {
+  animation: lantern-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 55ms);
+}
+
+/* Skeleton placeholder while data loads. */
+@keyframes lantern-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.lantern-shimmer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.04) 100%);
+  background-size: 200% 100%;
+  animation: lantern-shimmer 1.6s linear infinite;
+}
+
+/* Slow drift for the backdrop glows. */
+@keyframes lantern-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(3%, 4%, 0) scale(1.08);
+  }
+}
+.lantern-drift {
+  animation: lantern-drift 22s ease-in-out infinite;
+}
+
+/* Light winter snowfall: two tiled layers of dots, pure CSS. */
+@keyframes lantern-snow {
+  to {
+    background-position: 0 600px, 0 400px;
+  }
+}
+.lantern-snow {
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 120px 80px, rgba(255, 255, 255, 0.25), transparent);
+  background-size: 300px 300px, 200px 200px;
+  animation: lantern-snow 40s linear infinite;
+}
+
+/* Glowing ring that travels along the "how it works" line. */
+@keyframes lantern-travel {
+  from {
+    top: 0%;
+  }
+  to {
+    top: 100%;
+  }
+}
+.lantern-travel {
+  animation: lantern-travel 3.6s ease-in-out infinite;
+}
+
+/* Red-light mode: multiply by pure red so only the red channel reaches the eye (keeps night vision). */
+.lantern-red-light {
+  display: none;
+}
+html.night-red .lantern-red-light {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: #ff2a00;
+  mix-blend-mode: multiply;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-lantern-flame {
+  .animate-lantern-flame,
+  .lantern-rise,
+  .lantern-shimmer,
+  .lantern-drift,
+  .lantern-snow,
+  .lantern-travel {
     animation: none;
   }
   .lantern-card-hover:hover {

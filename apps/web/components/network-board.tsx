@@ -19,8 +19,10 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { CountUp } from "@/components/count-up";
 import { NightChart } from "@/components/night-chart";
+import { SkeletonCards } from "@/components/skeleton";
 import { PeoplePlaces } from "@/components/people-places";
 import { ShelterForm } from "@/components/shelter-form";
 import { StatusChip } from "@/components/status-chip";
@@ -82,11 +84,15 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
   if (!snap)
     return (
       <>
-        <div className="lantern-card rounded-2xl p-6">
-          <p role="status" className="text-base text-muted-foreground">
-            {offline ? t.offline : t.loading}
-          </p>
-        </div>
+        {offline ? (
+          <div className="lantern-card rounded-2xl p-6">
+            <p role="status" className="text-base text-muted-foreground">
+              {t.offline}
+            </p>
+          </div>
+        ) : (
+          <SkeletonCards count={5} label={t.loading} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" />
+        )}
         {children}
       </>
     );
@@ -100,7 +106,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
     return true;
   });
 
-  const kpiCard = "lantern-card relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl p-4 text-left sm:p-5";
+  const kpiCard = "lantern-card lantern-rise relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl p-4 text-left sm:p-5";
   const filterTile = (key: "full" | "stale", label: string, n: number, accent: "rose" | "amber") => {
     const Icon = key === "full" ? AlertOctagon : AlertTriangle;
     const iconTone = accent === "rose" ? "border-rose-500/30 bg-rose-500/15 text-rose-300" : "border-amber-400/30 bg-amber-500/15 text-amber-300";
@@ -109,6 +115,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
       <button
         type="button"
         data-total={key}
+        style={{ "--i": key === "full" ? 3 : 4 } as CSSProperties}
         className={`${kpiCard} lantern-card-hover group cursor-pointer`}
         onClick={() => {
           setOnly(key);
@@ -123,7 +130,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
           <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" aria-hidden />
         </div>
         <div>
-          <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{n}</span>
+          <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl"><CountUp value={n} /></span>
           <p className="mt-0.5 text-sm font-medium text-muted-foreground">{label}</p>
         </div>
       </button>
@@ -169,7 +176,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
       {tab === "tonight" && (
         <div className="flex flex-col gap-6">
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="totals">
-            <div className={kpiCard} data-total="total">
+            <div className={kpiCard} data-total="total" style={{ "--i": 0 } as CSSProperties}>
               <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-400/40 to-transparent" />
               <div className="flex items-center justify-between">
                 <span className="flex size-9 items-center justify-center rounded-xl border border-white/12 bg-white/[0.05] text-slate-300">
@@ -178,12 +185,12 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
                 <span className="font-mono text-xs text-muted-foreground">{net.rows.length}</span>
               </div>
               <div>
-                <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{net.total}</span>
+                <span className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl"><CountUp value={net.total} /></span>
                 <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t.totalBeds}</p>
               </div>
             </div>
 
-            <div className={kpiCard} data-total="free">
+            <div className={kpiCard} data-total="free" style={{ "--i": 1 } as CSSProperties}>
               <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
               <div className="flex items-center justify-between gap-2">
                 <span className="flex size-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
@@ -192,13 +199,13 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
                 <span className="font-mono text-xs font-semibold text-emerald-300">{freePct}%</span>
               </div>
               <div className="flex flex-col gap-1">
-                <span className="text-3xl font-bold tracking-tight text-emerald-300 tabular-nums sm:text-4xl">{net.free}</span>
+                <span className="text-3xl font-bold tracking-tight text-emerald-300 tabular-nums sm:text-4xl"><CountUp value={net.free} /></span>
                 <p className="text-sm font-medium text-muted-foreground">{t.free}</p>
                 {net.stale > 0 && <span className="text-xs font-medium text-amber-300">{t.notCounted(net.stale)}</span>}
               </div>
             </div>
 
-            <div className={kpiCard} data-total="held">
+            <div className={kpiCard} data-total="held" style={{ "--i": 2 } as CSSProperties}>
               <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
               <div className="flex items-center justify-between">
                 <span className="flex size-9 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/15 text-sky-300">
@@ -206,7 +213,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
                 </span>
               </div>
               <div>
-                <span className="text-3xl font-bold tracking-tight text-sky-300 tabular-nums sm:text-4xl">{net.held}</span>
+                <span className="text-3xl font-bold tracking-tight text-sky-300 tabular-nums sm:text-4xl"><CountUp value={net.held} /></span>
                 <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t.held}</p>
               </div>
             </div>

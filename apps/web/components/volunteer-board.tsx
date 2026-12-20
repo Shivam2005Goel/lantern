@@ -3,9 +3,10 @@
 import { ArrowUpDown, Bookmark, Check, ChevronDown, ExternalLink, List, Map as MapIcon, MapPin, Navigation, Phone, Route as RouteIcon, Search, Share2, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useMemo, useState, type CSSProperties } from "react";
 import { ColdBanner } from "@/components/cold-banner";
 import { FindBed, MyHold, type HoldView } from "@/components/find-bed";
+import { SkeletonCards } from "@/components/skeleton";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import { apiFetch, SignedOutError } from "@/lib/api";
@@ -407,13 +408,16 @@ export function VolunteerBoard() {
           {t.offlineView(new Date(snap.loadedAt).toLocaleTimeString(t.locale, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }))}
         </p>
       )}
-      {!snap && (
-        <div className="lantern-card rounded-2xl p-6">
-          <p role="status" className="text-base text-muted-foreground">
-            {unreachable ? t.offline : t.loading}
-          </p>
-        </div>
-      )}
+      {!snap &&
+        (unreachable ? (
+          <div className="lantern-card rounded-2xl p-6">
+            <p role="status" className="text-base text-muted-foreground">
+              {t.offline}
+            </p>
+          </div>
+        ) : (
+          <SkeletonCards label={t.loading} />
+        ))}
 
       {/* TAB: FIND A BED */}
       {tab === "find" && snap && (
@@ -492,8 +496,8 @@ export function VolunteerBoard() {
 
               {shownSections.available.length > 0 && (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {shownSections.available.map((s) => (
-                    <ShelterCard key={s.shelterId} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} onQuickHold={canQuickHold ? quickHold : undefined} />
+                  {shownSections.available.map((s, i) => (
+                    <ShelterCard key={s.shelterId} i={i} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} onQuickHold={canQuickHold ? quickHold : undefined} />
                   ))}
                 </div>
               )}
@@ -502,8 +506,8 @@ export function VolunteerBoard() {
                 <section className="flex flex-col gap-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t.noRecent}</h2>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {shownSections.stale.map((s) => (
-                      <ShelterCard key={s.shelterId} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} />
+                    {shownSections.stale.map((s, i) => (
+                      <ShelterCard key={s.shelterId} i={i} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} />
                     ))}
                   </div>
                 </section>
@@ -513,8 +517,8 @@ export function VolunteerBoard() {
                 <section className="flex flex-col gap-3">
                   <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t.fullOrClosed}</h2>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {shownSections.other.map((s) => (
-                      <ShelterCard key={s.shelterId} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} />
+                    {shownSections.other.map((s, i) => (
+                      <ShelterCard key={s.shelterId} i={i} s={s} pinned={pins.includes(s.shelterId)} onPin={() => togglePin(s.shelterId)} />
                     ))}
                   </div>
                 </section>
@@ -625,7 +629,7 @@ export function VolunteerBoard() {
   );
 }
 
-function ShelterCard({ s, pinned = false, onPin, onQuickHold }: { s: Placed; pinned?: boolean; onPin?: () => void; onQuickHold?: (s: Placed) => void }) {
+function ShelterCard({ s, i = 0, pinned = false, onPin, onQuickHold }: { s: Placed; i?: number; pinned?: boolean; onPin?: () => void; onQuickHold?: (s: Placed) => void }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const hasBeds = s.shown === "beds_free" || s.shown === "few_left";
@@ -648,7 +652,8 @@ function ShelterCard({ s, pinned = false, onPin, onQuickHold }: { s: Placed; pin
     <article
       data-shelter-card={s.shelterId}
       data-status={s.shown}
-      className={`lantern-card lantern-card-hover flex flex-col justify-between gap-3 rounded-2xl p-4 ${dim ? "opacity-65" : ""}`}
+      style={{ "--i": i } as CSSProperties}
+      className={`lantern-card lantern-card-hover lantern-rise flex flex-col justify-between gap-3 rounded-2xl p-4 ${dim ? "opacity-65" : ""}`}
     >
       <div className="flex flex-col gap-2.5">
         <div className="flex items-start justify-between gap-2">

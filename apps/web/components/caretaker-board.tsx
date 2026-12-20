@@ -11,6 +11,7 @@ import { apiFetch, SignedOutError, type Me } from "@/lib/api";
 import { formatAgo, useT } from "@/lib/i18n";
 import type { Status } from "@/lib/nearby";
 import { clearPending, flush, isFinal, readPending, setPending, type Pending } from "@/lib/queue";
+import { SkeletonCards } from "@/components/skeleton";
 
 type OpenState = "open" | "full" | "closed";
 
@@ -155,11 +156,15 @@ export function CaretakerBoard({ me }: { me: Me }) {
 
   if (!snap) {
     return (
-      <div className="lantern-card mx-auto w-full max-w-md rounded-2xl p-6 text-center">
-        <p role="status" className="text-base text-muted-foreground">
-          {unreachable ? t.offline : t.loading}
-        </p>
-      </div>
+      unreachable ? (
+        <div className="lantern-card mx-auto w-full max-w-md rounded-2xl p-6 text-center">
+          <p role="status" className="text-base text-muted-foreground">
+            {t.offline}
+          </p>
+        </div>
+      ) : (
+        <SkeletonCards count={1} label={t.loading} className="mx-auto w-full max-w-md" />
+      )
     );
   }
 
