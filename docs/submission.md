@@ -81,7 +81,7 @@ Project design, backend, core app and deployment:
 
 ## Feedback: what we didn't like about the AWS services
 
-- **AWS Lambda:** our new account could run only 10 functions at once. When we sent 90 requests together, most got a 503 error. We asked for an increase and were still waiting a day later. The low limit should be shown clearly when you create an account, with a faster way to raise it.
+- **AWS Lambda:** our new account could run only 10 functions at once. When we sent 90 requests together, most got a 503 error. AWS raised it to 1,000 about five hours after we asked, which helped, but that is a long wait in a hackathon. The low limit should be shown clearly when you create an account.
 - **AWS Amplify Hosting:** deploying a ready-built site without connecting a Git repository took several steps: create a deployment, upload each file to its own URL, start it, then keep checking. When an upload failed, the deployment stayed pending until we cancelled it. One CLI command that did all of this would help.
 - **Amplify rewrites:** we couldn't show our own "page not found" page and also return a 404 status. We got one or the other.
 - **AWS SAM:** building and deploying our 19 functions took over 11 minutes at first. Building them in parallel brought it under 4. That should be the default, or at least suggested.
@@ -95,7 +95,7 @@ Project design, backend, core app and deployment:
 - **Amazon EventBridge Scheduler:** it supports the Asia/Kolkata time zone directly, so "every 30 minutes from 7 PM to 8 AM" needed no time conversion.
 - **Amazon Location Service:** maps, routes and the best order of stops came from one service. An 8-stop patrol route was ready in under 4 seconds on our live site.
 - **Amazon CloudWatch:** each function's logs were there without any setup, which made problems quick to find.
-- **Cost:** the project had cost about $3 a day before the deadline.
+- **Cost:** the whole project had cost only about $3 in total by Saturday evening.
 
 ## YouTube
 

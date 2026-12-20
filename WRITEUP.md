@@ -47,7 +47,7 @@ Outside AWS, the only service is **Open-Meteo** (free, no key), which gives the 
 
 - The shelters, counts and outreach points are made-up demo data. No real shelter uses Lantern yet.
 - The Hindi wording hasn't been independently reviewed yet, and alert emails are only in English.
-- Our AWS account currently runs at most 10 functions at once. We have asked AWS for more; until then a sudden crowd sees "Busy, trying again" and the app retries.
+- The API accepts about 25 requests a second. A sudden crowd beyond that sees "Busy, trying again" and the app retries.
 - Two planned extras aren't built: reporting a sighting, and an AI-written morning brief.
 
 ## AI tools used
