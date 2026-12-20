@@ -46,6 +46,7 @@ interface Snapshot {
 const VIEW_KEY = "lantern.caretaker.view";
 const REFRESH_MS = 15_000;
 const NUDGE_AFTER_MIN = 120;
+const STALE_AFTER_MIN = 180;
 const STATES: OpenState[] = ["open", "full", "closed"];
 
 function cachedView(shelterId: string): Snapshot | null {
@@ -217,6 +218,11 @@ export function CaretakerBoard({ me }: { me: Me }) {
               {formatAgo(t, ageMin)}
             </span>
           </div>
+          {shelter.openState !== "closed" && (
+            <p className={`font-mono text-xs ${ageMin !== null && STALE_AFTER_MIN - ageMin <= 60 ? "text-amber-300" : "text-muted-foreground"}`}>
+              {t.staleIn(ageMin === null ? 0 : Math.max(0, STALE_AFTER_MIN - ageMin))}
+            </p>
+          )}
           {fromCache && <p className="text-sm font-medium text-amber-300">{t.offlineView(time(snap.loadedAt))}</p>}
         </div>
 
@@ -285,6 +291,21 @@ export function CaretakerBoard({ me }: { me: Me }) {
             >
               <Plus className="size-8" aria-hidden />
             </Button>
+          </div>
+
+          {/* Quick adjust presets: still one tap to choose, then Send (spec 03) */}
+          <div className="grid grid-cols-4 gap-2" role="group" aria-label={t.quickAdjust}>
+            {[-5, 0, 5, 10].map((step) => (
+              <Button
+                key={step}
+                variant="outline"
+                className="h-11 rounded-xl border-white/12 bg-white/[0.03] font-mono text-sm font-semibold"
+                disabled={step === 0 ? shown.freeBeds === 0 : step < 0 ? shown.freeBeds <= 0 : shown.freeBeds >= shelter.capacity}
+                onClick={() => setCount(step === 0 ? 0 : shown.freeBeds + step)}
+              >
+                {step > 0 ? `+${step}` : step}
+              </Button>
+            ))}
           </div>
 
           {/* Open / Full / Closed Segmented Control */}

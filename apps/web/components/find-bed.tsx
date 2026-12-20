@@ -1,6 +1,6 @@
 "use client";
 
-import { Car, CheckCircle2, Clock, ExternalLink, Footprints, Minus, Navigation, Phone, PhoneCall, Plus, Search, ShieldAlert, Users, XCircle } from "lucide-react";
+import { Car, Check, CheckCircle2, ChevronDown, Clock, ExternalLink, Footprints, HeartPulse, Minus, Navigation, Phone, PhoneCall, Plus, Search, Share2, ShieldAlert, Users, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
@@ -35,6 +35,30 @@ export function EmergencyCall() {
   );
 }
 
+/** A short field guide for cold nights. 112 always comes first (CLAUDE.md: emergencies). */
+export function HypothermiaGuide() {
+  const t = useT();
+  return (
+    <details className="group rounded-2xl border border-sky-400/25 bg-sky-950/30 px-4 py-3 text-sm">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-sky-200">
+        <span className="flex items-center gap-2">
+          <HeartPulse className="size-4 shrink-0 text-sky-300" aria-hidden />
+          <span>{t.triageTitle}</span>
+        </span>
+        <ChevronDown className="size-4 text-sky-300 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="mt-3 flex flex-col gap-2 border-t border-sky-400/20 pt-2.5">
+        <p className="rounded-xl bg-rose-500/15 p-2.5 font-medium text-rose-200">{t.triageCall112}</p>
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-sky-100/85">
+          {t.triageTips.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
 export function FindBed({
   shelters,
   position,
@@ -66,6 +90,7 @@ export function FindBed({
       {/* Left: Search controls */}
       <div className="lantern-card flex flex-col gap-4 rounded-3xl p-5">
         <EmergencyCall />
+        <HypothermiaGuide />
 
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5">
           <div className="flex items-center gap-2 text-base font-medium">
@@ -230,7 +255,20 @@ export function MyHold({
   onDismiss: () => void;
 }) {
   const t = useT();
+  const [shared, setShared] = useState(false);
   const active = hold.status === "active" && minutesLeft > 0;
+  const pct = Math.min(100, Math.max(0, (minutesLeft / 30) * 100));
+
+  async function shareHold() {
+    if (!shelter) return;
+    const text = `Lantern: ${shelter.name} (${shelter.area}) · ${hold.beds} · ${minutesLeft} min · ${shelter.caretakerPhone} · https://www.google.com/maps/dir/?api=1&destination=${shelter.lat},${shelter.lng}`;
+    if (navigator.share) await navigator.share({ title: shelter.name, text }).catch(() => {});
+    else {
+      await navigator.clipboard?.writeText(text);
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    }
+  }
   const ended = hold.status === "arrived" ? t.holdArrived : hold.status === "cancelled" ? t.holdCancelled : t.holdExpired;
 
   return (
@@ -264,6 +302,22 @@ export function MyHold({
 
       {active ? (
         <div className="flex flex-col gap-3">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]" aria-hidden>
+            <div
+              className={`h-full rounded-full transition-all ${minutesLeft <= 5 ? "bg-rose-500" : minutesLeft <= 10 ? "bg-amber-400" : "bg-emerald-400"}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {shelter && (
+            <button
+              type="button"
+              onClick={() => void shareHold()}
+              className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {shared ? <Check className="size-3.5 text-emerald-400" aria-hidden /> : <Share2 className="size-3.5" aria-hidden />}
+              <span>{shared ? t.copied : t.shareInfo}</span>
+            </button>
+          )}
           {shelter && (
             <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
               <a
