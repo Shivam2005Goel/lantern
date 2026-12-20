@@ -21,6 +21,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CountUp } from "@/components/count-up";
+import { NetworkCharts } from "@/components/network-charts";
+import { NetworkRadar } from "@/components/network-radar";
 import { NightChart } from "@/components/night-chart";
 import { SkeletonCards } from "@/components/skeleton";
 import { PeoplePlaces } from "@/components/people-places";
@@ -222,10 +224,14 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
             {filterTile("stale", t.staleShort, net.stale, "amber")}
           </section>
 
+          <NetworkCharts net={net} />
+
           <div className="grid items-start gap-6 lg:grid-cols-[1.45fr_1fr]">
             <NightChart />
             <div className="min-w-0">{children}</div>
           </div>
+
+          <NetworkRadar shelters={net.rows} />
         </div>
       )}
 

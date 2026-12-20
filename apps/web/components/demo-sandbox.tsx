@@ -5,6 +5,8 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { CountUp } from "@/components/count-up";
 import { LangToggle } from "@/components/lang-toggle";
 import { LanternLogo } from "@/components/lantern-logo";
+import { NetworkCharts } from "@/components/network-charts";
+import { NetworkRadar } from "@/components/network-radar";
 import { RedLightToggle } from "@/components/red-light-toggle";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
@@ -313,6 +315,14 @@ export function DemoSandbox({ onBack }: { onBack: () => void }) {
           </div>
         )}
 
+        {role === "volunteer" && (
+          <NetworkRadar
+            shelters={[...arranged.available, ...arranged.stale, ...arranged.other]}
+            position={DEMO_POS}
+            onHold={(s) => placeDemoHold(s.shelterId, 1, (s.serves.includes(group) ? group : s.serves[0]) as Group)}
+          />
+        )}
+
         {role === "coordinator" && (
           <div className="flex flex-col gap-5">
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -331,6 +341,9 @@ export function DemoSandbox({ onBack }: { onBack: () => void }) {
                 </div>
               ))}
             </section>
+
+            <NetworkCharts net={net} />
+            <NetworkRadar shelters={net.rows} />
 
             <section className="lantern-card flex flex-col gap-3 rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -10,3 +10,8 @@ out/
 
 # Local-only demo phone numbers for filming
 *.local.json
+
+# Local AI tool state
+.omc/
+.serena/
+.playwright-mcp/

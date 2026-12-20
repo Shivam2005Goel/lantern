@@ -270,6 +270,32 @@
   animation: lantern-travel 3.6s ease-in-out infinite;
 }
 
+/* Map pins with free beds pulse outwards. */
+@keyframes lantern-radar-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.lantern-radar-ping {
+  animation: lantern-radar-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Donut slices fade in one after another. */
+@keyframes lantern-fade {
+  from {
+    opacity: 0;
+  }
+}
+.lantern-donut-slice {
+  animation: lantern-fade 700ms ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 120ms);
+}
+
 /* Red-light mode: multiply by pure red so only the red channel reaches the eye (keeps night vision). */
 .lantern-red-light {
   display: none;
@@ -290,7 +316,9 @@ html.night-red .lantern-red-light {
   .lantern-shimmer,
   .lantern-drift,
   .lantern-snow,
-  .lantern-travel {
+  .lantern-travel,
+  .lantern-radar-ping,
+  .lantern-donut-slice {
     animation: none;
   }
   .lantern-card-hover:hover {
