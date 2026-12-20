@@ -6,7 +6,16 @@
 
 **A live bed board for Delhi's winter night shelters, built on AWS.**
 
-[**Live app**](https://main.d252l9bl360cl1.amplifyapp.com) · [**Try the demo, no sign-in**](https://main.d252l9bl360cl1.amplifyapp.com/demo) · [**Write-up**](WRITEUP.md) · [**Specs**](specs/README.md)
+[**Live app**](https://main.d252l9bl360cl1.amplifyapp.com) · [**Try the demo, no sign-in**](https://main.d252l9bl360cl1.amplifyapp.com/demo) · [**Demo video**](https://youtube.com/shorts/E1-E5x8BiEo) · [**Write-up**](WRITEUP.md) · [**Specs**](specs/README.md)
+
+### ▶️ Demo video
+
+<!-- GitHub does not allow embedded players in READMEs, so the thumbnail opens the video on YouTube. -->
+<a href="https://youtube.com/shorts/E1-E5x8BiEo" title="Watch the Project Lantern demo on YouTube">
+  <img src="https://img.youtube.com/vi/E1-E5x8BiEo/hqdefault.jpg" alt="Project Lantern demo video: click to play on YouTube" width="360" />
+</a>
+
+**[▶ Watch the demo on YouTube](https://youtube.com/shorts/E1-E5x8BiEo)**
 
 </div>
 
@@ -32,7 +41,25 @@ The app is in Hindi and English, with a dark theme and a red-light mode for nigh
 | :---: | :---: | :---: | :---: |
 | ![Caretaker screen: bed count with plus and minus buttons and an incoming hold](docs/screenshots/mobile-caretaker.png) | ![Volunteer screen: find a bed by group size, with top matches and a hold button](docs/screenshots/mobile-volunteer.png) | ![Coordinator screen: network totals and a shelter status chart](docs/screenshots/mobile-coordinator.png) | ![Caretaker screen in red-light mode](docs/screenshots/mobile-red-light.png) |
 
-![Coordinator view on a laptop: totals, status and bed charts, network map and free beds per shelter](docs/screenshots/demo-coordinator.png)
+### Charts for the coordinator
+
+Every chart uses the live counts and nothing else: stale shelters are greyed and never coloured as available.
+
+**Free-bed heatmap.** Each tile is a shelter, grouped by who it serves. The deeper the green, the bigger the share of beds free; amber is few left, red is full, grey is closed, and striped grey is stale.
+
+![Free-bed heatmap: one colour-coded tile per shelter, grouped into men, women and family](docs/screenshots/heatmap.png)
+
+**Status and bed charts.** Shelters by status, and tonight's beds split into free, held and not available.
+
+![Donut charts: shelters by status, and beds free, held and not available](docs/screenshots/charts.png)
+
+**Network map.** Shelters to scale around the volunteer, coloured by status and sized by capacity, with 1, 2 and 5 km rings. Pins with free beds pulse.
+
+![Network map with colour-coded shelter pins and distance rings](docs/screenshots/network-map.png)
+
+| Heatmap on a phone | The whole coordinator view on a laptop |
+| :---: | :---: |
+| <img src="docs/screenshots/mobile-heatmap.png" alt="Free-bed heatmap on a phone" width="260" /> | ![Coordinator view on a laptop: totals, charts, heatmap, network map and free beds per shelter](docs/screenshots/demo-coordinator.png) |
 
 All screenshots show made-up demo data.
 

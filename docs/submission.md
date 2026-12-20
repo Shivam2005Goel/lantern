@@ -1,6 +1,6 @@
 # Submission answers
 
-In the order of the Winter Hacks form. Replace `VIDEO_LINK` once the video is uploaded. Logins never go in this file.
+In the order of the Winter Hacks form. Logins never go in this file.
 
 ## Project title
 
@@ -10,7 +10,7 @@ Project Lantern: a live bed board for Delhi's winter night shelters
 
 - GitHub: https://github.com/Shivam2005Goel/lantern
 - Deployed app: https://main.d252l9bl360cl1.amplifyapp.com
-- Video: VIDEO_LINK
+- Video: https://youtube.com/shorts/E1-E5x8BiEo
 
 ## What does your project do?
 
