@@ -57,5 +57,6 @@ Every AI coding tool used, per the hackathon rules.
 | Tool | How it was used |
 | --- | --- |
 | **Claude Code** (Anthropic, model Claude Opus 5.5) | Wrote the specs in `specs/`, the application code, tests, SAM template and scripts with the developer, who reviewed and approved each phase's spec before it was built. Ran builds, deploys and the live and browser checks. Commits it made carry a `Co-Authored-By: Claude` line. |
+| **Antigravity** (Google DeepMind) | Added frontend features on top of the redesigned UI: the sign-in-free interactive demo (`/demo`), caretaker quick-adjust presets and staleness countdown, a hypothermia field guide on Find a bed, a hold countdown bar and share button, and an online/offline header badge. |
 
 No other AI coding tools were used. The running app uses no AI.

@@ -21,6 +21,7 @@ On the coldest nights, a volunteer who finds someone sleeping outside doesn't kn
 - **Caretaker:** set free beds, mark the shelter open, full or closed, see who is on the way and confirm arrivals. With no signal, the update waits on the phone and sends itself later.
 - **Volunteer:** find the nearest bed for men, women or a family, hold it for 30 minutes, call the caretaker and get a route. On a cold night, they get an alert and a patrol route.
 - **Coordinator:** see network totals and alerts, correct counts, and manage shelters, accounts and outreach points.
+- **Try it without an account:** the sign-in screen opens an interactive demo (`/demo`) of all three roles, running on made-up data in the browser only.
 
 A count is only as good as its age. Every count shows when it was updated, and after 3 hours it turns **Stale** and is never offered as a free bed. If you open the demo and see many stale shelters, that is this rule at work.
 
