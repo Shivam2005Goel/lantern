@@ -40,7 +40,7 @@ The data is made up and no real shelter uses Lantern yet. Reporting a sighting a
 
 ## AI tools used
 
-Claude Code (Anthropic, Claude Opus 5.5) helped write the specs, code, tests and documents, and ran the builds, deploys and checks. The developer approved each phase's spec. Antigravity (Google DeepMind) redesigned the web app's screens and added frontend features: red-light mode, animations, search, sorting and one-tap hold in the volunteer list, the sign-in-free demo, quick-adjust buttons and a stale countdown for caretakers, the hypothermia guide, the hold countdown and share button, and the online/offline badge. No other AI coding tools were used, and the running app uses no AI.
+Claude Code (Anthropic, Claude Opus 5.5) helped write the specs, code, tests and documents, and ran the builds, deploys and checks. The developer approved each phase's spec. Antigravity (Google DeepMind) redesigned the web app's screens and added frontend features: red-light mode, animations, search, sorting and one-tap hold in the volunteer list, the sign-in-free demo, the network map and donut charts, quick-adjust buttons and a stale countdown for caretakers, the hypothermia guide, the hold countdown and share button, and the online/offline badge. No other AI coding tools were used, and the running app uses no AI.
 
 ## YouTube
 
