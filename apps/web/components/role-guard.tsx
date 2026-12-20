@@ -23,6 +23,18 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
   const [me, setMe] = useState<Me | null>(null);
   const [problem, setProblem] = useState<"no_access" | "offline" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
 
   useEffect(() => {
     const on = (e: Event) => setBusy((e as CustomEvent<boolean>).detail);
@@ -76,9 +88,15 @@ export function RoleGuard({ role, children }: { role: Role; children: (me: Me) =
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-medium text-emerald-300 md:inline-flex">
-              <span aria-hidden className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              {t.liveSync}
+            <span
+              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-xs font-medium md:inline-flex ${
+                online
+                  ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                  : "border-amber-400/35 bg-amber-500/10 text-amber-300"
+              }`}
+            >
+              <span aria-hidden className={`size-1.5 rounded-full ${online ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`} />
+              {online ? t.liveSync : t.offlineBadge}
             </span>
             <LangToggle />
             {(me || problem === "no_access") && (

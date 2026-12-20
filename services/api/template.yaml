@@ -961,6 +961,7 @@ Resources:
       Platform: WEB
       CustomRules:
         - { Source: /sign-in, Target: /sign-in.html, Status: "200" }
+        - { Source: /demo, Target: /demo.html, Status: "200" }
         - { Source: /caretaker, Target: /caretaker.html, Status: "200" }
         - { Source: /volunteer, Target: /volunteer.html, Status: "200" }
         - { Source: /coordinator, Target: /coordinator.html, Status: "200" }

@@ -1,9 +1,10 @@
 "use client";
 
-import { Clock, Eye, EyeOff, Lock, Navigation, Radio, ShieldCheck, User } from "lucide-react";
+import { Clock, Eye, EyeOff, Lock, Navigation, PhoneCall, Radio, ShieldCheck, Sparkles, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiStatus } from "@/components/api-status";
+import { DemoSandbox } from "@/components/demo-sandbox";
 import { LangToggle } from "@/components/lang-toggle";
 import { LanternLogo } from "@/components/lantern-logo";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,12 @@ export default function SignInPage() {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
   const [error, setError] = useState<"wrongCredentials" | "offline" | "unknownError" | null>(null);
+
+  if (demoOpen) {
+    return <DemoSandbox onBack={() => setDemoOpen(false)} />;
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -163,6 +169,24 @@ export default function SignInPage() {
               {busy ? t.signingIn : t.signIn}
             </Button>
           </form>
+
+          <div className="flex flex-col gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setDemoOpen(true)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-center text-sm font-semibold text-amber-200 transition-colors hover:border-amber-400/55 hover:bg-amber-400/15"
+            >
+              <Sparkles className="size-4 shrink-0 text-amber-300" aria-hidden />
+              <span>{t.tryDemo}</span>
+            </button>
+            <a
+              href="tel:112"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-center text-xs font-semibold text-rose-200 transition-colors hover:border-rose-400/50 hover:bg-rose-500/20 sm:text-sm"
+            >
+              <PhoneCall className="size-4 shrink-0 text-rose-400" aria-hidden />
+              <span>{t.emergency}</span>
+            </a>
+          </div>
 
           <footer className="mt-2 flex flex-col gap-2.5 border-t border-white/[0.08] pt-4 text-xs text-muted-foreground">
             <p className="leading-relaxed">{t.notOfficial}</p>
