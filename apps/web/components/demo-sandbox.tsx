@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowLeft, Check, Copy, Download, Minus, PhoneCall, Plus, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { CountUp } from "@/components/count-up";
 import { LangToggle } from "@/components/lang-toggle";
 import { LanternLogo } from "@/components/lantern-logo";
+import { RedLightToggle } from "@/components/red-light-toggle";
 import { StatusChip } from "@/components/status-chip";
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/lib/api";
@@ -116,10 +118,11 @@ export function DemoSandbox({ onBack }: { onBack: () => void }) {
             <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold uppercase text-black">{t.demo}</span>
           </div>
           <div className="flex items-center gap-2">
+            <RedLightToggle />
             <LangToggle />
-            <Button variant="outline" className="min-h-11 gap-1.5 px-3.5 text-sm" onClick={onBack}>
+            <Button variant="outline" aria-label={t.backToSignIn} className="min-h-11 gap-1.5 px-3.5 text-sm" onClick={onBack}>
               <ArrowLeft className="size-4" aria-hidden />
-              <span>{t.backToSignIn}</span>
+              <span className="hidden sm:inline">{t.backToSignIn}</span>
             </Button>
           </div>
         </div>
@@ -319,9 +322,11 @@ export function DemoSandbox({ onBack }: { onBack: () => void }) {
                 { label: t.held, value: net.held, tone: "text-sky-300" },
                 { label: t.full, value: net.full, tone: "text-rose-300" },
                 { label: t.staleShort, value: net.stale, tone: "text-amber-300" },
-              ].map((k) => (
-                <div key={k.label} className="lantern-card flex flex-col gap-1 rounded-2xl p-4">
-                  <span className={`text-3xl font-bold tabular-nums ${k.tone}`}>{k.value}</span>
+              ].map((k, i) => (
+                <div key={k.label} style={{ "--i": i } as CSSProperties} className="lantern-card lantern-rise flex flex-col gap-1 rounded-2xl p-4">
+                  <span className={`text-3xl font-bold tabular-nums ${k.tone}`}>
+                    <CountUp value={k.value} />
+                  </span>
                   <span className="text-sm text-muted-foreground">{k.label}</span>
                 </div>
               ))}
@@ -344,6 +349,35 @@ export function DemoSandbox({ onBack }: { onBack: () => void }) {
               <p className="text-sm leading-relaxed text-zinc-300">
                 {t.nightSummaryBody(net.free, net.total, shelters.length - net.stale, shelters.length, net.full, net.stale)}
               </p>
+            </section>
+
+            {/* Free beds per shelter as bars; stale shelters show no bar because their count is never offered. */}
+            <section className="lantern-card flex flex-col gap-3 rounded-2xl p-5">
+              <h2 className="text-lg font-bold tracking-tight">{t.shelters}</h2>
+              <ul className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+                {net.rows.map((s, i) => {
+                  const live = s.shown === "beds_free" || s.shown === "few_left";
+                  const pct = live && s.capacity > 0 ? Math.min(100, Math.round(((s.availableBeds ?? 0) / s.capacity) * 100)) : 0;
+                  const bar = s.shown === "few_left" ? "from-amber-500 to-amber-300" : "from-emerald-500 to-emerald-300";
+                  return (
+                    <li key={s.shelterId} style={{ "--i": i } as CSSProperties} className="lantern-rise flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2 text-sm">
+                        <span className="truncate font-medium">{s.name}</span>
+                        {live ? (
+                          <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                            {s.availableBeds}/{s.capacity}
+                          </span>
+                        ) : (
+                          <StatusChip status={s.shown} />
+                        )}
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                        <div className={`h-full rounded-full bg-gradient-to-r transition-[width] duration-700 ${bar}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
           </div>
         )}

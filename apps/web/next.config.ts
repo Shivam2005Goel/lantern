@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: String(Date.now()) },
   // Spec 12: plain files on Amplify Hosting. Headers and page rewrites live in services/api/template.yaml.
   output: "export",
+  // Keeps the dev badge out of screenshots and demo recordings.
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

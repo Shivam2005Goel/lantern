@@ -31,7 +31,7 @@ const DOT_STYLES: Record<Status, string> = {
 export function StatusChip({ status }: { status: Status }) {
   const t = useT();
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-semibold tracking-tight ${CHIP_STYLES[status]}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-semibold tracking-tight ${CHIP_STYLES[status]}`}>
       <span aria-hidden className={`size-2 rounded-full ${DOT_STYLES[status]}`} />
       {t.status[status]}
     </span>
