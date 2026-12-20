@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { BedHeatmap } from "@/components/bed-heatmap";
 import { CountUp } from "@/components/count-up";
 import { NetworkCharts } from "@/components/network-charts";
 import { NetworkRadar } from "@/components/network-radar";
@@ -225,6 +226,7 @@ export function NetworkBoard({ children }: { children: ReactNode }) {
           </section>
 
           <NetworkCharts net={net} />
+          <BedHeatmap shelters={net.rows} />
 
           <div className="grid items-start gap-6 lg:grid-cols-[1.45fr_1fr]">
             <NightChart />

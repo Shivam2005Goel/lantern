@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, Copy, Download, Minus, PhoneCall, Plus, Sparkles } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
+import { BedHeatmap } from "@/components/bed-heatmap";
 import { CountUp } from "@/components/count-up";
 import { LangToggle } from "@/components/lang-toggle";
 import { LanternLogo } from "@/components/lantern-logo";
@@ -343,6 +344,7 @@ export function DemoSandbox({ onBack }: { onBack: () => void }) {
             </section>
 
             <NetworkCharts net={net} />
+            <BedHeatmap shelters={net.rows} />
             <NetworkRadar shelters={net.rows} />
 
             <section className="lantern-card flex flex-col gap-3 rounded-2xl p-5">
