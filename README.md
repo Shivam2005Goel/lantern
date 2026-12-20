@@ -32,6 +32,8 @@ On Delhi's coldest nights, a volunteer who finds someone sleeping outdoors faces
 
 **Project Lantern** replaces guesswork and phone tag with a **privacy-first, offline-resilient, serverless coordination network** built for dark winter nights on both **laptops** and **basic 360 px phones**.
 
+![Sign-in page: how Lantern works in three steps and the AWS services it runs on](docs/screenshots/sign-in.png)
+
 ---
 
 ## Screens & Experience
@@ -41,6 +43,18 @@ Lantern adapts to each role with a high-contrast dark **Nocturnal Beacon** UI—
 | Caretaker (Hindi by default) | Volunteer · Live Map | Volunteer · Find a Bed |
 | :---: | :---: | :---: |
 | ![Caretaker screen with a large bed count and plus and minus buttons](docs/screenshots/caretaker.png) | ![Map of central Delhi with colour-coded shelters](docs/screenshots/map.png) | ![Nearest shelters with a free bed and a hold button](docs/screenshots/find.png) |
+
+| Caretaker · Phone | Volunteer · Phone | Red-light night-vision mode |
+| :---: | :---: | :---: |
+| ![Caretaker screen on a phone: big bed count, plus and minus, quick presets and an incoming hold](docs/screenshots/mobile-caretaker.png) | ![Volunteer screen on a phone: find a bed by group size, top matches and a one-tap hold](docs/screenshots/mobile-volunteer.png) | ![The caretaker screen in red-light mode, which keeps volunteers' night vision outdoors](docs/screenshots/mobile-red-light.png) |
+
+| Coordinator · Network totals, live night brief and free beds per shelter |
+| :---: |
+| ![Coordinator view with animated totals, a live night brief and a bar for each shelter's free beds](docs/screenshots/demo-coordinator.png) |
+
+| Volunteer · Find a bed next to the full shelter list (laptop) |
+| :---: |
+| ![Volunteer view on a laptop with find a bed beside a searchable shelter list](docs/screenshots/demo-volunteer.png) |
 
 | Coordinator Command Dashboard (Laptop & Mobile) |
 | :---: |
@@ -53,7 +67,7 @@ Lantern adapts to each role with a high-contrast dark **Nocturnal Beacon** UI—
 | Role | Primary Device | Core Capabilities |
 | :--- | :--- | :--- |
 | **Caretaker** | Basic Android phone (`360 px`, Hindi/English) | • Adjust free beds with oversized `−` / `+` buttons, quick-adjust presets, or numeric input (**≤ 2 taps**)<br>• Toggle **Open / Full / Closed**, track a **staleness countdown**, and confirm incoming holds in one tap<br>• **Offline queue** automatically holds and syncs updates when signal returns |
-| **Volunteer** | Phone outdoors at night / Laptop | • Live shelter **List** & **Amazon Location Map** with distance, group filters (`Men`, `Women`, `Family`), and `"updated X min ago"`<br>• **Find a Bed** matcher returns the top 3 nearest eligible shelters with walking time, **112 emergency call**, and a **hypothermia field guide**<br>• Lock a **30-minute atomic bed hold** with a live countdown bar, share hold details, call the caretaker, and view **Pedestrian/Car routes**<br>• Receive **Cold-Night alerts** and generate an optimised **multi-stop patrol route** across outreach points and shelters |
+| **Volunteer** | Phone outdoors at night / Laptop | • Live shelter **List** & **Amazon Location Map** with distance, group filters (`Men`, `Women`, `Family`), and `"updated X min ago"`<br>• **Find a Bed** matcher returns the top 3 nearest eligible shelters with walking time, **112 emergency call**, and a **hypothermia field guide**<br>• Lock a **30-minute atomic bed hold** with a live countdown bar, share hold details, call the caretaker, and view **Pedestrian/Car routes**<br>• Receive **Cold-Night alerts** and generate an optimised **multi-stop patrol route** across outreach points and shelters<br>• **Search, sort by most beds, save shelters** and **share** a shelter's details; **red-light mode** keeps night vision outdoors |
 | **Coordinator** | Laptop / Phone | • Live **Network Totals** (`Total`, `Free`, `Held`, `Full`, `Stale`) refreshed every 15 s without reload<br>• **Free Beds Over the Night** telemetry chart (`6 PM – 8 AM IST`) alongside shelters reporting<br>• Real-time **Alerts Feed** (stale shelters, full clusters, cold nights)<br>• Full **Shelter, Account & Outreach Point management** (one-time passwords, role assignment, instant account disable) |
 | **Interactive Demo** | Any browser (`/demo`) | • Try Caretaker, Volunteer, and Coordinator workflows side-by-side in the browser without signing in |
 
