@@ -1,46 +1,101 @@
-# Submission text
+# Submission answers
 
-Ready to paste. Replace `VIDEO_LINK` once the video is uploaded. Logins never go in this file.
+In the order of the Winter Hacks form. Replace `VIDEO_LINK` once the video is uploaded. Logins never go in this file.
+
+## Project title
+
+Project Lantern: a live bed board for Delhi's winter night shelters
 
 ## Links
 
-- Live app: https://main.d252l9bl360cl1.amplifyapp.com
-- Code: https://github.com/Shivam2005Goel/lantern
+- GitHub: https://github.com/Shivam2005Goel/lantern
+- Deployed app: https://main.d252l9bl360cl1.amplifyapp.com
 - Video: VIDEO_LINK
 
-## One line
+## What does your project do?
 
-Lantern is a live bed board for Delhi's winter night shelters: caretakers update free beds in two taps, and volunteers find, hold and reach one.
+On Delhi's coldest nights, a volunteer who finds someone sleeping outside doesn't know which nearby shelter has a free bed. They phone caretakers one by one, or walk to a shelter that turns out to be full while others sit partly empty. When a shelter stops reporting, nobody notices.
 
-## Short description (about 100 words)
+Lantern is a live bed board for these shelters. It has three users:
 
-On Delhi's coldest nights, a volunteer who finds someone sleeping outside doesn't know which shelter has a bed. They phone around, or walk to one that is full while others sit partly empty.
+- **Caretakers** update their free beds in one or two taps on a basic phone, in Hindi or English. If the network drops, the update waits on the phone and is sent later.
+- **Night-patrol volunteers** find the nearest shelters with a suitable bed for men, women or a family, hold it for 30 minutes, call the caretaker and get a route. On a cold night they get an alert and an optimised patrol route.
+- **NGO coordinators** see live totals, a chart of free beds over the night, and alerts when a shelter goes quiet or an area fills up. They also manage shelters and accounts.
 
-Lantern shows free beds across the network, each with its age. Caretakers update in two taps, in Hindi, even without signal. Volunteers find the nearest suitable bed, hold it for 30 minutes and get a route. Coordinators are alerted when a shelter stops reporting or an area fills up. On cold nights, volunteers get a patrol route. Nothing that identifies a homeless person is stored.
+Homeless people never need to use the app, and it stores no names, photos or ID numbers for them.
 
-## Who is it for?
+What makes it different is that it treats a bed count as only as good as its age. Every count shows when it was last updated. After 3 hours without an update, the shelter is marked Stale and its beds are never offered. Holds also make sure that two volunteers can't take the same last bed.
 
-Shelter caretakers, night-patrol volunteers, and the NGO coordinators who support them. Homeless people never need to use it.
+Try it without signing in: https://main.d252l9bl360cl1.amplifyapp.com/demo
 
-## How does it use AWS?
+All shelters and counts are made-up demo data, and no real shelter uses Lantern yet. It is a volunteer coordination tool, not an official government system. Our next step would be a trial with one NGO and a few shelters.
 
-The whole backend is one AWS SAM stack in Mumbai. Amplify Hosting serves the web app. Cognito signs people in, API Gateway checks every request, and 16 Lambda functions read and write DynamoDB. EventBridge Scheduler runs three more: stale and full-area checks, hold expiry, and the cold-night forecast check. SNS sends the alert emails. Amazon Location provides maps, routes and patrol-route order. CloudWatch keeps the logs.
+Tech stack: Next.js, TypeScript, Tailwind CSS, MapLibre GL and a serverless AWS backend.
 
-## What makes it different?
+AI coding tools used: Claude Code and Antigravity. Details are in WRITEUP.md. The running app uses no AI.
 
-It treats a bed count as only as good as its age. After 3 hours without an update, a shelter is marked Stale and its beds are never offered. Holds use DynamoDB transactions, so two volunteers can't take the same last bed.
+## How did you use AWS in your project?
 
-## Hardest part
+Lantern shows volunteers which shelters have a free bed, lets them hold one, and alerts coordinators when something goes wrong. The whole backend runs on AWS in Mumbai (ap-south-1).
 
-Being honest about uncertain data. Every screen, total, search and route has to leave out old counts, including on a phone that has been offline for hours.
+**AWS open source**
 
-## What isn't done?
+- **AWS SAM and the SAM CLI:** the whole backend is one SAM template, built and deployed with one command.
+- **AWS SDK for JavaScript v3:** our Lambda functions use it to work with DynamoDB, Cognito and SNS.
+- **AWS CLI and the `aws-actions/setup-sam` GitHub Action:** every push to `main` runs our tests, then deploys the backend and the website.
 
-The data is made up and no real shelter uses Lantern yet. Reporting a sighting and an AI-written morning brief were planned but not built. Next would be a trial with one NGO and a few shelters.
+**AWS services**
 
-## AI tools used
+- **AWS Amplify Hosting:** serves the web app over HTTPS.
+- **Amazon Cognito:** sign-in, with separate groups for caretakers, volunteers and coordinators.
+- **Amazon API Gateway:** 21 routes. All except the health check need a valid Cognito token.
+- **AWS Lambda:** 19 functions, 16 for the API and 3 for scheduled jobs, each with only the permissions it needs.
+- **Amazon DynamoDB:** stores shelters, bed updates, holds, users and alerts. Holds use transactions, so the same last bed can't be held twice.
+- **Amazon EventBridge Scheduler:** expires old holds every 15 minutes, checks for quiet shelters and full areas every 30 minutes overnight, and checks the cold-night forecast at 6 PM.
+- **Amazon SNS:** emails alerts to coordinators and volunteers.
+- **Amazon Location Service:** the map, walking and driving routes, and the best order of stops for a patrol.
+- **Amazon CloudWatch and AWS Budgets:** logs for every function, and an email if spending gets close to our limit.
 
-Claude Code (Anthropic, Claude Opus 5.5) helped write the specs, code, tests and documents, and ran the builds, deploys and checks. The developer approved each phase's spec. Antigravity (Google DeepMind) redesigned the web app's screens and added frontend features: red-light mode, animations, search, sorting and one-tap hold in the volunteer list, the sign-in-free demo, the network map and donut charts, quick-adjust buttons and a stale countdown for caretakers, the hypothermia guide, the hold countdown and share button, and the online/offline badge. No other AI coding tools were used, and the running app uses no AI.
+**One tap, end to end:** a caretaker taps "send", API Gateway checks their Cognito token, Lambda checks that it's their own shelter, and DynamoDB saves the count. Volunteers see it within about 15 seconds.
+
+## Team leader's contributions (Ayush Upadhyay)
+
+Frontend features and presentation:
+
+- Built the interactive demo that needs no sign-in, so anyone can try all three roles.
+- Added search, sorting, saved shelters, sharing and one-tap hold to the volunteer list, and a countdown for holds.
+- Added quick-adjust buttons and a stale countdown for caretakers, and the hypothermia guide for volunteers.
+- Added red-light mode for night vision, animations and loading states.
+- Added the network map and the shelter and bed charts for coordinators.
+- Took the README screenshots.
+
+## Second team member's contributions (Shivam Goel)
+
+Project design, backend, core app and deployment:
+
+- Wrote the feature specs, data model and privacy rules.
+- Built the AWS backend: SAM template, Lambda functions, DynamoDB tables, Cognito roles, scheduled jobs and SNS alerts.
+- Built the core caretaker, volunteer and coordinator screens, including offline updates, bed holds, the Amazon Location map and patrol routes, and led the later redesign.
+- Set up Amplify Hosting and the automatic deploy from GitHub.
+- Wrote the tests and live checks, the architecture diagram and the write-up.
+
+## Feedback: what we didn't like about the AWS services
+
+- **AWS Lambda:** our new account could run only 10 functions at once. When we sent 90 requests together, most got a 503 error. We asked for an increase and were still waiting a day later. The low limit should be shown clearly when you create an account, with a faster way to raise it.
+- **AWS Amplify Hosting:** deploying a ready-built site without connecting a Git repository took several steps: create a deployment, upload each file to its own URL, start it, then keep checking. When an upload failed, the deployment stayed pending until we cancelled it. One CLI command that did all of this would help.
+- **Amplify rewrites:** we couldn't show our own "page not found" page and also return a 404 status. We got one or the other.
+- **AWS SAM:** building and deploying our 19 functions took over 11 minutes at first. Building them in parallel brought it under 4. That should be the default, or at least suggested.
+- **AWS Lambda memory:** our first cold request took 2.9 seconds, and more memory cut it to 0.8 seconds. It wasn't obvious that memory also controls CPU speed.
+
+## Feedback: what we liked about the AWS services
+
+- **AWS SAM:** one file describes the whole backend, so we could review, change and deploy everything together.
+- **Amazon DynamoDB:** transactions solved our hardest problem, two volunteers wanting the last bed, without any locking code.
+- **Amazon Cognito with API Gateway:** the built-in token check protects every route before our code runs, and groups fitted our three roles well.
+- **Amazon EventBridge Scheduler:** it supports the Asia/Kolkata time zone directly, so "every 30 minutes from 7 PM to 8 AM" needed no time conversion.
+- **Amazon Location Service:** maps, routes and the best order of stops came from one service. An 8-stop patrol route was ready in under 4 seconds on our live site.
+- **Amazon CloudWatch:** each function's logs were there without any setup, which made problems quick to find.
+- **Cost:** the project had cost about $3 a day before the deadline.
 
 ## YouTube
 
